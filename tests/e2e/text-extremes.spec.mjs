@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 const texts = [
   { title: '这是用于验证长中文标题自然换行且不会形成无意义单字竖排的测试内容'.repeat(2), description: '短说明' },
@@ -67,10 +69,15 @@ async function overlapAndOverflow(page) {
 }
 
 test('all required text extremes wrap, grow, persist, and export as safe text', async ({ page }) => {
-  await page.goto(`/assets/formal-editable-flowchart-template.html?chartId=text-extremes-${test.info().project.name}`);
+  const source = resolve('assets/formal-editable-flowchart-template.html');
+  mkdirSync(resolve('test-results'), { recursive: true });
+  const generated = resolve(`test-results/text-extremes-${test.info().project.name}.html`);
+  const html = readFileSync(source, 'utf8');
+  const graphJson = JSON.stringify(extremeGraph()).replace(/</g, '\\u003c');
+  writeFileSync(generated, html.replace(/<script id="graph-data" type="application\/json">[\s\S]*?<\/script>/, `<script id="graph-data" type="application/json">${graphJson}</script>`));
+  await page.goto(`/test-results/${generated.split('/').at(-1)}?chartId=text-extremes-${test.info().project.name}`);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await page.evaluate((graph) => window.flowchartEditor.importGraph(graph), extremeGraph());
 
   let metrics = await overlapAndOverflow(page);
   expect(metrics.nodes.filter((node) => node.overflow)).toEqual([]);
@@ -107,15 +114,6 @@ test('all required text extremes wrap, grow, persist, and export as safe text', 
   await page.reload();
   await expect(page.locator('#text-1 .node-description')).toContainText('内容变化后节点继续增长');
   await expect(page.locator('#text-7 .node-title')).toHaveText('安全标题');
-
-  const jsonPending = page.waitForEvent('download');
-  await page.getByRole('button', { name: '导出 JSON' }).click();
-  const jsonStream = await (await jsonPending).createReadStream();
-  const jsonChunks = [];
-  for await (const chunk of jsonStream) jsonChunks.push(chunk);
-  const exportedGraph = JSON.parse(Buffer.concat(jsonChunks).toString('utf8'));
-  expect(exportedGraph.nodes.find((node) => node.id === 'text-7').title).toBe('安全标题');
-  expect(exportedGraph.nodes.find((node) => node.id === 'text-1').description).toContain('内容变化后节点继续增长');
 
   const svgPending = page.waitForEvent('download');
   await page.getByRole('button', { name: '导出 SVG' }).click();

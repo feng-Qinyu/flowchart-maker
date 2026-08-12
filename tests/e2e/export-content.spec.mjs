@@ -6,10 +6,9 @@ import { resolve } from 'node:path';
 const graph = JSON.parse(readFileSync(resolve('tests/fixtures/graphs/large.json'), 'utf8'));
 
 async function fresh(page, id) {
-  await page.goto(`/assets/formal-editable-flowchart-template.html?chartId=${id}`);
+  await page.goto(`/examples/large/flowchart.html?chartId=${id}`);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await page.evaluate((fixture) => window.flowchartEditor.importGraph(fixture), graph);
 }
 
 async function downloadBuffer(page, buttonName) {
@@ -22,18 +21,8 @@ async function downloadBuffer(page, buttonName) {
   return { filename: download.suggestedFilename(), buffer: Buffer.concat(chunks) };
 }
 
-test('JSON and SVG downloads contain the complete large graph and round-trip safely', async ({ page }) => {
+test('SVG download contains the complete large graph', async ({ page }) => {
   await fresh(page, `export-structure-${test.info().project.name}`);
-  const jsonDownload = await downloadBuffer(page, '导出 JSON');
-  expect(jsonDownload.filename).toMatch(/\.json$/i);
-  const json = JSON.parse(jsonDownload.buffer.toString('utf8'));
-  expect(json.schemaVersion).toBe(1);
-  expect(json.chartId).toContain('export-structure');
-  expect(json.theme).toBe(graph.theme);
-  expect(json.nodes).toHaveLength(graph.nodes.length);
-  expect(json.edges).toHaveLength(graph.edges.length);
-  expect(json.groups).toHaveLength(graph.groups.length);
-
   const svgDownload = await downloadBuffer(page, '导出 SVG');
   expect(svgDownload.filename).toMatch(/\.svg$/i);
   const svg = svgDownload.buffer.toString('utf8');
@@ -56,11 +45,6 @@ test('JSON and SVG downloads contain the complete large graph and round-trip saf
   expect(parsed.width).toBeGreaterThan(0);
   expect(parsed.height).toBeGreaterThan(0);
 
-  await page.evaluate((source) => window.flowchartEditor.importGraph(source), jsonDownload.buffer.toString('utf8'));
-  const restored = await page.evaluate(() => window.flowchartEditor.getGraph());
-  expect(restored.nodes).toEqual(json.nodes);
-  expect(restored.edges).toEqual(json.edges);
-  expect(restored.groups).toEqual(json.groups);
 });
 
 test('PNG download is a decodable nonblank 2x image of the actual large graph bounds', async ({ page }) => {

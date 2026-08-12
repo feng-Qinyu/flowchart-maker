@@ -45,6 +45,19 @@ test('lays out horizontal graphs without node overlap', () => {
   assert.ok(result.canvas.height > 500);
 });
 
+test('centers mixed-height nodes on the same horizontal row', () => {
+  const input = graphOfSize(4);
+  input.groups = [];
+  input.nodes.forEach((node) => { node.groupId = null; });
+  input.nodes[1].type = 'decision';
+  input.nodes[1].size.height = 220;
+  input.nodes[3].description = '额外说明文字'.repeat(10);
+
+  const result = layoutGraph(input);
+  const centers = result.nodes.map((node) => node.position.y + node.size.height / 2);
+  assert.equal(new Set(centers).size, 1);
+});
+
 test('supports vertical layout and group bounds contain their nodes', () => {
   const result = layoutGraph(graphOfSize(20, 'TB'));
   assert.ok(result.nodes[1].position.y >= result.nodes[0].position.y);

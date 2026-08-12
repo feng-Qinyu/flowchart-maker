@@ -26,21 +26,20 @@ test('provides scrollable pan and bounded zoom controls without shrinking body t
   await expect(page.locator('.workspace-viewport')).toHaveCSS('overflow', 'auto');
 });
 
-test('supports structural edits and undo/redo through the shared runtime API', async ({ page }) => {
+test('supports drag edits and undo/redo through the shared runtime', async ({ page }) => {
   await fresh(page);
-  await page.evaluate(() => {
-    window.flowchartEditor.addNode({ id: 'added', title: '新增节点', description: '结构化编辑' });
-    window.flowchartEditor.addEdge({ id: 'added-edge', from: 'input', to: 'added', label: '新增关系' });
-  });
-  await expect(page.locator('#added')).toHaveText(/新增节点/);
-  await expect(page.locator('[data-edge-id="added-edge"]')).toHaveCount(1);
-
-  await page.evaluate(() => window.flowchartEditor.removeNode('added'));
-  await expect(page.locator('#added')).toHaveCount(0);
+  const before = await page.evaluate(() => window.flowchartEditor.getGraph().nodes.find((node) => node.id === 'input').position);
+  const box = await page.locator('#input').boundingBox();
+  await page.mouse.move(box.x + 8, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 68, box.y + box.height / 2 + 42, { steps: 4 });
+  await page.mouse.up();
+  const moved = await page.evaluate(() => window.flowchartEditor.getGraph().nodes.find((node) => node.id === 'input').position);
+  expect(moved).not.toEqual(before);
   await page.getByRole('button', { name: '撤销' }).click();
-  await expect(page.locator('#added')).toHaveCount(1);
+  expect(await page.evaluate(() => window.flowchartEditor.getGraph().nodes.find((node) => node.id === 'input').position)).toEqual(before);
   await page.getByRole('button', { name: '重做' }).click();
-  await expect(page.locator('#added')).toHaveCount(0);
+  expect(await page.evaluate(() => window.flowchartEditor.getGraph().nodes.find((node) => node.id === 'input').position)).toEqual(moved);
 });
 
 test('sanitizes pasted HTML and grows nodes for long text', async ({ page }) => {
@@ -59,9 +58,9 @@ test('sanitizes pasted HTML and grows nodes for long text', async ({ page }) => 
   expect(after.html).not.toContain('<img');
 });
 
-test('downloads JSON, SVG, PNG, and can import the exported JSON', async ({ page }) => {
+test('downloads SVG and PNG presentation assets', async ({ page }) => {
   await fresh(page);
-  for (const [button, extension] of [['导出 JSON', 'json'], ['导出 SVG', 'svg'], ['导出 PNG', 'png']]) {
+  for (const [button, extension] of [['导出 SVG', 'svg'], ['导出 PNG', 'png']]) {
     const downloadPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: button }).click();
     const download = await downloadPromise;
@@ -73,7 +72,7 @@ test('downloads JSON, SVG, PNG, and can import the exported JSON', async ({ page
 test('uses keyboard-accessible labelled controls and non-color-only feedback edges', async ({ page }) => {
   await fresh(page);
   const buttons = page.getByRole('button');
-  expect(await buttons.count()).toBeGreaterThanOrEqual(10);
+  expect(await buttons.count()).toBe(9);
   for (let index = 0; index < await buttons.count(); index += 1) {
     await expect(buttons.nth(index)).toHaveAccessibleName(/.+/);
   }

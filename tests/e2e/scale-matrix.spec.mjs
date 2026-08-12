@@ -80,8 +80,9 @@ for (const size of sizes) {
   for (const viewport of viewports) {
     test(`${size} fixture passes at ${viewport.name}`, async ({ page }) => {
       await page.setViewportSize(viewport);
-      await openFresh(page, `scale-${size}-${viewport.name}`);
-      await page.evaluate((fixture) => window.flowchartEditor.importGraph(fixture), fixtures[size]);
+      await page.goto(`/examples/${size}/flowchart.html?chartId=scale-${size}-${viewport.name}`);
+      await page.evaluate(() => localStorage.clear());
+      await page.reload();
 
       const metrics = await graphMetrics(page);
       expect(metrics.nodes).toHaveLength(fixtures[size].nodes.length);

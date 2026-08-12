@@ -53,7 +53,7 @@ test('long Chinese titles wrap inside their node', async ({ page }) => {
 test('restored content remains autosavable after a second edit', async ({ page }) => {
   await openFresh(page);
   await page.locator('#input h2').fill('第一次修改');
-  await page.getByRole('button', { name: '保存' }).click();
+  await page.locator('#input p').click();
   await page.reload();
   await expect(page.locator('#input h2')).toHaveText('第一次修改');
 
@@ -96,7 +96,7 @@ test('corrupt local state falls back without crashing the editor', async ({ page
 test('two charts using the same theme keep separate persisted state', async ({ page }) => {
   await openFresh(page, '?chartId=chart-a');
   await page.locator('#input h2').fill('仅属于图A');
-  await page.getByRole('button', { name: '保存' }).click();
+  await page.locator('#input p').click();
 
   await page.goto(`${legacyUrl}?chartId=chart-b`);
   await expect(page.locator('#input h2')).toHaveText('用户输入');

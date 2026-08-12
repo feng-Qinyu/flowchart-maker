@@ -60,10 +60,9 @@ test('toolbar, node selection and keyboard shortcuts expose usable keyboard sema
   await page.evaluate(() => localStorage.clear());
   await page.reload();
 
-  await page.evaluate(() => document.querySelector('[data-action="add-node"]').focus());
-  await expect(page.getByRole('button', { name: '新增节点' })).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(page.locator('.node')).toHaveCount(7);
+  await page.evaluate(() => document.querySelector('[data-action="reset"]').focus());
+  await expect(page.getByRole('button', { name: '重置' })).toBeFocused();
+  await expect(page.locator('.node')).toHaveCount(6);
   for (const button of await page.getByRole('button').all()) await expect(button).toHaveAccessibleName(/.+/);
 
   await page.locator('#input').focus();

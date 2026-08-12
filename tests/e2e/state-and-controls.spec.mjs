@@ -1,8 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
-const medium = JSON.parse(readFileSync(resolve('tests/fixtures/graphs/medium.json'), 'utf8'));
 
 async function fresh(page, id) {
   await page.goto(`/assets/formal-editable-flowchart-template.html?chartId=${id}`);
@@ -10,7 +6,7 @@ async function fresh(page, id) {
   await page.reload();
 }
 
-test('reset cancellation preserves edits and confirmation restores defaults', async ({ page }) => {
+test('reset cancellation preserves presentation edits and confirmation restores defaults', async ({ page }) => {
   await fresh(page, `reset-${test.info().project.name}`);
   await page.locator('#input .node-title').fill('不能误删的修改');
   await page.locator('#input .node-title').blur();
@@ -26,49 +22,21 @@ test('reset cancellation preserves edits and confirmation restores defaults', as
   await expect(page.locator('#input .node-title')).toHaveText('用户输入');
 });
 
-test('layout selector provides persistent horizontal-group and vertical-swimlane choices', async ({ page }) => {
-  await fresh(page, `layout-${test.info().project.name}`);
-  await page.evaluate((fixture) => window.flowchartEditor.importGraph(fixture), medium);
-  const before = await page.evaluate(() => window.flowchartEditor.getGraph().nodes.map((node) => node.position));
-  await page.locator('.layout-select').selectOption('TB');
-  const after = await page.evaluate(() => window.flowchartEditor.getGraph());
-  expect(after.direction).toBe('TB');
-  expect(after.nodes.map((node) => node.position)).not.toEqual(before);
+test('text and drag edits auto-save without a manual save button', async ({ page }) => {
+  await fresh(page, `autosave-${test.info().project.name}`);
+  await expect(page.getByRole('button', { name: '保存', exact: true })).toHaveCount(0);
+
+  await page.locator('#input .node-title').fill('自动保存文字');
+  await page.locator('#input .node-title').blur();
+  const node = page.locator('#input');
+  const box = await node.boundingBox();
+  await page.mouse.move(box.x + 8, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 64, box.y + box.height / 2 + 42, { steps: 4 });
+  await page.mouse.up();
+  const moved = await page.evaluate(() => window.flowchartEditor.getGraph().nodes.find((item) => item.id === 'input').position);
+
   await page.reload();
-  await expect(page.locator('.layout-select')).toHaveValue('TB');
-  expect((await page.evaluate(() => window.flowchartEditor.getGraph())).direction).toBe('TB');
-});
-
-test('selected edges can be relinked and relabelled from visible controls', async ({ page }) => {
-  await fresh(page, `relink-${test.info().project.name}`);
-  await page.locator('[data-edge-id="input-context"]').click({ force: true });
-  const answers = ['input', 'runtime', '跳过上下文'];
-  page.on('dialog', async (dialog) => dialog.accept(answers.shift()));
-  await page.getByRole('button', { name: '修改连线' }).click();
-  await expect.poll(async () => (await page.evaluate(() => window.flowchartEditor.getGraph())).edges.find((edge) => edge.id === 'input-context')).toEqual(expect.objectContaining({
-    from: 'input', to: 'runtime', label: '跳过上下文'
-  }));
-});
-
-test('hidden file input imports valid JSON and reports invalid JSON without crashing', async ({ page }) => {
-  await fresh(page, `file-import-${test.info().project.name}`);
-  const imported = structuredClone(medium);
-  imported.nodes[0].title = '文件导入成功';
-  await page.locator('.json-file-input').setInputFiles({
-    name: 'valid-flowchart.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(imported))
-  });
-  await expect(page.locator('#n1 .node-title')).toHaveText('文件导入成功');
-
-  const errors = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  await page.locator('.json-file-input').setInputFiles({
-    name: 'broken.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from('{broken')
-  });
-  await expect(page.locator('.status-toast')).toContainText('无法解析流程图 JSON');
-  await expect(page.locator('#n1')).toBeVisible();
-  expect(errors).toEqual([]);
+  await expect(page.locator('#input .node-title')).toHaveText('自动保存文字');
+  expect(await page.evaluate(() => window.flowchartEditor.getGraph().nodes.find((item) => item.id === 'input').position)).toEqual(moved);
 });

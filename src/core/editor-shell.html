@@ -7,19 +7,11 @@
   <style>__EDITOR_CSS__</style>
 </head>
 <body data-theme="__THEME_NAME__">
-  <main class="flowchart-app" aria-label="可编辑流程图">
-    <div class="toolbar" role="toolbar" aria-label="流程图编辑工具">
-      <div class="toolbar-group" aria-label="结构编辑">
-        <button type="button" data-action="add-node">新增节点</button>
-        <button type="button" data-action="delete-node">删除节点</button>
-        <button type="button" data-action="add-edge">新增连线</button>
-        <button type="button" data-action="relink-edge">修改连线</button>
-        <button type="button" data-action="delete-edge">删除连线</button>
-      </div>
+  <main class="flowchart-app" aria-label="可轻量编辑的展示流程图">
+    <div class="toolbar" role="toolbar" aria-label="流程图展示工具">
       <div class="toolbar-group" aria-label="历史记录">
         <button type="button" data-action="undo">撤销</button>
         <button type="button" data-action="redo">重做</button>
-        <button type="button" data-action="save">保存</button>
         <button type="button" data-action="reset">重置</button>
       </div>
       <div class="toolbar-group" aria-label="视图控制">
@@ -28,16 +20,8 @@
         <button type="button" data-action="zoom-in" aria-label="放大">＋</button>
         <button type="button" data-action="zoom-100">100%</button>
         <button type="button" data-action="zoom-fit">适应窗口</button>
-        <label class="layout-control">布局
-          <select class="layout-select" aria-label="流程图布局方向">
-            <option value="LR">横向分组</option>
-            <option value="TB">纵向泳道</option>
-          </select>
-        </label>
       </div>
-      <div class="toolbar-group" aria-label="导入导出">
-        <button type="button" data-action="import-json">导入 JSON</button>
-        <button type="button" data-action="export-json">导出 JSON</button>
+      <div class="toolbar-group" aria-label="图片导出">
         <button type="button" data-action="export-svg">导出 SVG</button>
         <button type="button" data-action="export-png">导出 PNG</button>
       </div>
@@ -56,7 +40,6 @@
       </div>
     </section>
     <div class="status-toast" role="status" aria-live="polite"></div>
-    <input class="json-file-input" type="file" accept="application/json,.json" hidden aria-label="选择流程图 JSON 文件">
   </main>
   <script id="graph-data" type="application/json">__GRAPH_JSON__</script>
   <script>__RUNTIME_JS__</script>

@@ -105,7 +105,11 @@ export function layoutGraph(input) {
     const columns = isVertical ? Math.min(4, Math.max(1, Math.ceil(Math.sqrt(count)))) : Math.min(5, count);
     const rows = Math.ceil(count / columns);
     const cellWidth = Math.max(...bucket.nodes.map((node) => node.size.width)) + GAP_X;
-    const cellHeight = Math.max(...bucket.nodes.map(estimatedHeight)) + GAP_Y;
+    const measuredHeights = bucket.nodes.map(estimatedHeight);
+    const rowHeights = Array.from({ length: rows }, (_, row) => Math.max(
+      ...measuredHeights.slice(row * columns, Math.min((row + 1) * columns, count))
+    ));
+    const rowOffsets = rowHeights.map((_, row) => rowHeights.slice(0, row).reduce((sum, height) => sum + height + GAP_Y, 0));
     const originX = padding + (bucket.groupId ? GROUP_PADDING : 0);
     const originY = groupCursorY + (bucket.groupId ? GROUP_PADDING + GROUP_TITLE_HEIGHT : 0);
 
@@ -114,18 +118,20 @@ export function layoutGraph(input) {
       const column = index % columns;
       const displayColumn = graph.direction === 'RL' ? columns - column - 1 : column;
       const displayRow = graph.direction === 'BT' ? rows - row - 1 : row;
+      const nodeHeight = measuredHeights[index];
+      const rowHeight = rowHeights[displayRow];
       positioned.set(node.id, {
         ...node,
         position: {
           x: originX + displayColumn * cellWidth,
-          y: originY + displayRow * cellHeight
+          y: originY + rowOffsets[displayRow] + (rowHeight - nodeHeight) / 2
         },
-        size: { ...node.size, height: estimatedHeight(node) }
+        size: { ...node.size, height: nodeHeight }
       });
     });
 
     const width = columns * cellWidth - GAP_X + (bucket.groupId ? GROUP_PADDING * 2 : 0);
-    const height = rows * cellHeight - GAP_Y + (bucket.groupId ? GROUP_PADDING * 2 + GROUP_TITLE_HEIGHT : 0);
+    const height = rowHeights.reduce((sum, rowHeight) => sum + rowHeight, 0) + (rows - 1) * GAP_Y + (bucket.groupId ? GROUP_PADDING * 2 + GROUP_TITLE_HEIGHT : 0);
     if (bucket.groupId) {
       const group = laidOutGroups.find((item) => item.id === bucket.groupId);
       group.bounds = { x: padding, y: groupCursorY, width, height };

@@ -79,9 +79,8 @@ button, input, select { font: inherit; }
 }
 
 .zoom-value { min-width: 46px; text-align: center; font-size: 14px; font-weight: 700; }
-.layout-control, .scale-navigation { font-size: 14px; font-weight: 700; }
-.layout-control { display: inline-flex; align-items: center; gap: 5px; }
-.layout-select, .subflow-select {
+.scale-navigation { font-size: 14px; font-weight: 700; }
+.subflow-select {
   min-height: 32px;
   max-width: 190px;
   border: 1px solid var(--toolbar-border);
@@ -175,21 +174,9 @@ button, input, select { font: inherit; }
 .node-description { color: var(--muted-color); font-size: 20px; line-height: 1.4; }
 .node-title:empty::before { content: "未命名节点"; color: var(--muted-color); }
 
-.resize-handle {
-  position: absolute;
-  right: 3px;
-  bottom: 3px;
-  width: 18px;
-  height: 18px;
-  border: 0;
-  background: linear-gradient(135deg, transparent 45%, var(--border-color) 46% 58%, transparent 59% 68%, var(--border-color) 69% 82%, transparent 83%);
-  cursor: nwse-resize;
-}
-
-.edge { fill: none; stroke: var(--edge-color); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; pointer-events: stroke; cursor: pointer; }
+.edge { fill: none; stroke: var(--edge-color); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .edge-feedback, .edge-secondary { stroke: var(--feedback-color); stroke-dasharray: 9 8; }
-.edge.selected { stroke-width: 6; filter: drop-shadow(0 0 2px var(--focus-color)); }
-.edge-label { fill: var(--text-color); font-size: 16px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--canvas-bg); stroke-width: 7px; stroke-linejoin: round; pointer-events: auto; cursor: text; }
+.edge-label { fill: var(--text-color); font-size: 16px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--canvas-bg); stroke-width: 7px; stroke-linejoin: round; pointer-events: none; }
 .arrow-head { fill: var(--edge-color); }
 
 .status-toast {
@@ -213,7 +200,7 @@ button, input, select { font: inherit; }
   .toolbar { max-height: 148px; overflow-y: auto; padding: 6px; gap: 5px; }
   .toolbar-group { gap: 4px; }
   .toolbar button { min-height: 36px; padding: 5px 8px; font-size: 14px; }
-  .layout-select, .subflow-select { min-height: 36px; max-width: 150px; }
+  .subflow-select { min-height: 36px; max-width: 150px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -226,19 +213,11 @@ button, input, select { font: inherit; }
 </style>
 </head>
 <body data-theme="formal">
-  <main class="flowchart-app" aria-label="可编辑流程图">
-    <div class="toolbar" role="toolbar" aria-label="流程图编辑工具">
-      <div class="toolbar-group" aria-label="结构编辑">
-        <button type="button" data-action="add-node">新增节点</button>
-        <button type="button" data-action="delete-node">删除节点</button>
-        <button type="button" data-action="add-edge">新增连线</button>
-        <button type="button" data-action="relink-edge">修改连线</button>
-        <button type="button" data-action="delete-edge">删除连线</button>
-      </div>
+  <main class="flowchart-app" aria-label="可轻量编辑的展示流程图">
+    <div class="toolbar" role="toolbar" aria-label="流程图展示工具">
       <div class="toolbar-group" aria-label="历史记录">
         <button type="button" data-action="undo">撤销</button>
         <button type="button" data-action="redo">重做</button>
-        <button type="button" data-action="save">保存</button>
         <button type="button" data-action="reset">重置</button>
       </div>
       <div class="toolbar-group" aria-label="视图控制">
@@ -247,16 +226,8 @@ button, input, select { font: inherit; }
         <button type="button" data-action="zoom-in" aria-label="放大">＋</button>
         <button type="button" data-action="zoom-100">100%</button>
         <button type="button" data-action="zoom-fit">适应窗口</button>
-        <label class="layout-control">布局
-          <select class="layout-select" aria-label="流程图布局方向">
-            <option value="LR">横向分组</option>
-            <option value="TB">纵向泳道</option>
-          </select>
-        </label>
       </div>
-      <div class="toolbar-group" aria-label="导入导出">
-        <button type="button" data-action="import-json">导入 JSON</button>
-        <button type="button" data-action="export-json">导出 JSON</button>
+      <div class="toolbar-group" aria-label="图片导出">
         <button type="button" data-action="export-svg">导出 SVG</button>
         <button type="button" data-action="export-png">导出 PNG</button>
       </div>
@@ -275,7 +246,6 @@ button, input, select { font: inherit; }
       </div>
     </section>
     <div class="status-toast" role="status" aria-live="polite"></div>
-    <input class="json-file-input" type="file" accept="application/json,.json" hidden aria-label="选择流程图 JSON 文件">
   </main>
   <script id="graph-data" type="application/json">{"schemaVersion":1,"chartId":"very-large-example","title":"very-large 验收流程","theme":"formal","direction":"LR","canvas":{"width":960,"height":640,"padding":48,"minScale":0.7},"nodes":[{"id":"n1","type":"start","title":"Start 开始","description":"处理来自上游的业务数据，完成检查、记录和结果反馈。","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n2","type":"process","title":"业务节点 2","description":"第 2 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n3","type":"process","title":"业务节点 3","description":"第 3 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n4","type":"process","title":"业务节点 4","description":"第 4 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n5","type":"process","title":"业务节点 5","description":"第 5 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n6","type":"process","title":"业务节点 6","description":"处理来自上游的业务数据，完成检查、记录和结果反馈。","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n7","type":"process","title":"Review 审核 7","description":"第 7 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n8","type":"decision","title":"业务节点 8","description":"第 8 步说明","position":{"x":0,"y":0},"size":{"width":180,"height":180},"groupId":"lane-request","style":{}},{"id":"n9","type":"process","title":"业务节点 9","description":"第 9 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n10","type":"process","title":"业务节点 10","description":"第 10 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n11","type":"process","title":"业务节点 11","description":"处理来自上游的业务数据，完成检查、记录和结果反馈。","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n12","type":"process","title":"业务节点 12","description":"第 12 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n13","type":"process","title":"Review 审核 13","description":"第 13 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n14","type":"process","title":"业务节点 14","description":"第 14 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n15","type":"decision","title":"业务节点 15","description":"第 15 步说明","position":{"x":0,"y":0},"size":{"width":180,"height":180},"groupId":"lane-request","style":{}},{"id":"n16","type":"process","title":"业务节点 16","description":"处理来自上游的业务数据，完成检查、记录和结果反馈。","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n17","type":"process","title":"业务节点 17","description":"第 17 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n18","type":"process","title":"业务节点 18","description":"第 18 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n19","type":"process","title":"Review 审核 19","description":"第 19 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n20","type":"process","title":"业务节点 20","description":"第 20 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n21","type":"process","title":"业务节点 21","description":"处理来自上游的业务数据，完成检查、记录和结果反馈。","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n22","type":"decision","title":"业务节点 22","description":"第 22 步说明","position":{"x":0,"y":0},"size":{"width":180,"height":180},"groupId":"lane-request","style":{}},{"id":"n23","type":"process","title":"业务节点 23","description":"第 23 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n24","type":"process","title":"业务节点 24","description":"第 24 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n25","type":"process","title":"Review 审核 25","description":"第 25 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n26","type":"process","title":"业务节点 26","description":"处理来自上游的业务数据，完成检查、记录和结果反馈。","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n27","type":"process","title":"业务节点 27","description":"第 27 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n28","type":"process","title":"业务节点 28","description":"第 28 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n29","type":"decision","title":"业务节点 29","description":"第 29 步说明","position":{"x":0,"y":0},"size":{"width":180,"height":180},"groupId":"lane-request","style":{}},{"id":"n30","type":"process","title":"业务节点 30","description":"第 30 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n31","type":"process","title":"Review 审核 31","description":"处理来自上游的业务数据，完成检查、记录和结果反馈。","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n32","type":"process","title":"业务节点 32","description":"第 32 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n33","type":"process","title":"业务节点 33","description":"第 33 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n34","type":"process","title":"业务节点 34","description":"第 34 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n35","type":"process","title":"业务节点 35","description":"第 35 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n36","type":"decision","title":"业务节点 36","description":"处理来自上游的业务数据，完成检查、记录和结果反馈。","position":{"x":0,"y":0},"size":{"width":180,"height":180},"groupId":"lane-request","style":{}},{"id":"n37","type":"process","title":"Review 审核 37","description":"第 37 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n38","type":"process","title":"业务节点 38","description":"第 38 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n39","type":"process","title":"业务节点 39","description":"第 39 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n40","type":"process","title":"业务节点 40","description":"第 40 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-request","style":{}},{"id":"n41","type":"process","title":"业务节点 41","description":"处理来自上游的业务数据，完成检查、记录和结果反馈。","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n42","type":"process","title":"业务节点 42","description":"第 42 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n43","type":"decision","title":"Review 审核 43","description":"第 43 步说明","position":{"x":0,"y":0},"size":{"width":180,"height":180},"groupId":"lane-delivery","style":{}},{"id":"n44","type":"process","title":"业务节点 44","description":"第 44 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n45","type":"process","title":"业务节点 45","description":"第 45 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n46","type":"process","title":"业务节点 46","description":"处理来自上游的业务数据，完成检查、记录和结果反馈。","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n47","type":"process","title":"业务节点 47","description":"第 47 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n48","type":"process","title":"业务节点 48","description":"第 48 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n49","type":"process","title":"Review 审核 49","description":"第 49 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n50","type":"decision","title":"业务节点 50","description":"第 50 步说明","position":{"x":0,"y":0},"size":{"width":180,"height":180},"groupId":"lane-delivery","style":{}},{"id":"n51","type":"process","title":"业务节点 51","description":"处理来自上游的业务数据，完成检查、记录和结果反馈。","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n52","type":"process","title":"业务节点 52","description":"第 52 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n53","type":"process","title":"业务节点 53","description":"第 53 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n54","type":"process","title":"业务节点 54","description":"第 54 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n55","type":"process","title":"Review 审核 55","description":"第 55 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n56","type":"process","title":"业务节点 56","description":"处理来自上游的业务数据，完成检查、记录和结果反馈。","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n57","type":"decision","title":"业务节点 57","description":"第 57 步说明","position":{"x":0,"y":0},"size":{"width":180,"height":180},"groupId":"lane-delivery","style":{}},{"id":"n58","type":"process","title":"业务节点 58","description":"第 58 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n59","type":"process","title":"业务节点 59","description":"第 59 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n60","type":"process","title":"业务节点 60","description":"第 60 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n61","type":"process","title":"Review 审核 61","description":"处理来自上游的业务数据，完成检查、记录和结果反馈。","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n62","type":"process","title":"业务节点 62","description":"第 62 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n63","type":"process","title":"业务节点 63","description":"第 63 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n64","type":"decision","title":"业务节点 64","description":"第 64 步说明","position":{"x":0,"y":0},"size":{"width":180,"height":180},"groupId":"lane-delivery","style":{}},{"id":"n65","type":"process","title":"业务节点 65","description":"第 65 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n66","type":"process","title":"业务节点 66","description":"处理来自上游的业务数据，完成检查、记录和结果反馈。","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n67","type":"process","title":"Review 审核 67","description":"第 67 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n68","type":"process","title":"业务节点 68","description":"第 68 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n69","type":"process","title":"业务节点 69","description":"第 69 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n70","type":"process","title":"业务节点 70","description":"第 70 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n71","type":"decision","title":"业务节点 71","description":"处理来自上游的业务数据，完成检查、记录和结果反馈。","position":{"x":0,"y":0},"size":{"width":180,"height":180},"groupId":"lane-delivery","style":{}},{"id":"n72","type":"process","title":"业务节点 72","description":"第 72 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n73","type":"process","title":"Review 审核 73","description":"第 73 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n74","type":"process","title":"业务节点 74","description":"第 74 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n75","type":"process","title":"业务节点 75","description":"第 75 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n76","type":"process","title":"业务节点 76","description":"处理来自上游的业务数据，完成检查、记录和结果反馈。","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n77","type":"process","title":"业务节点 77","description":"第 77 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n78","type":"decision","title":"业务节点 78","description":"第 78 步说明","position":{"x":0,"y":0},"size":{"width":180,"height":180},"groupId":"lane-delivery","style":{}},{"id":"n79","type":"end","title":"Review 审核 79","description":"第 79 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}},{"id":"n80","type":"end","title":"业务节点 80","description":"第 80 步说明","position":{"x":0,"y":0},"size":{"width":220,"height":96},"groupId":"lane-delivery","style":{}}],"edges":[{"id":"e1","from":"n1","to":"n2","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e2","from":"n2","to":"n3","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e3","from":"n3","to":"n4","fromPort":"right","toPort":"left","label":"检查完成并满足全部业务条件后继续","kind":"primary","routing":"orthogonal"},{"id":"e4","from":"n4","to":"n5","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e5","from":"n5","to":"n6","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e6","from":"n6","to":"n7","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e7","from":"n7","to":"n8","fromPort":"right","toPort":"left","label":"是 / Yes","kind":"primary","routing":"orthogonal"},{"id":"e8","from":"n8","to":"n9","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e9","from":"n9","to":"n10","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e10","from":"n10","to":"n11","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e11","from":"n11","to":"n12","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e12","from":"n12","to":"n13","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e13","from":"n13","to":"n14","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e14","from":"n14","to":"n15","fromPort":"right","toPort":"left","label":"是 / Yes","kind":"primary","routing":"orthogonal"},{"id":"e15","from":"n15","to":"n16","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e16","from":"n16","to":"n17","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e17","from":"n17","to":"n18","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e18","from":"n18","to":"n19","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e19","from":"n19","to":"n20","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e20","from":"n20","to":"n21","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e21","from":"n21","to":"n22","fromPort":"right","toPort":"left","label":"是 / Yes","kind":"primary","routing":"orthogonal"},{"id":"e22","from":"n22","to":"n23","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e23","from":"n23","to":"n24","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e24","from":"n24","to":"n25","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e25","from":"n25","to":"n26","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e26","from":"n26","to":"n27","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e27","from":"n27","to":"n28","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e28","from":"n28","to":"n29","fromPort":"right","toPort":"left","label":"是 / Yes","kind":"primary","routing":"orthogonal"},{"id":"e29","from":"n29","to":"n30","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e30","from":"n30","to":"n31","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e31","from":"n31","to":"n32","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e32","from":"n32","to":"n33","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e33","from":"n33","to":"n34","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e34","from":"n34","to":"n35","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e35","from":"n35","to":"n36","fromPort":"right","toPort":"left","label":"是 / Yes","kind":"primary","routing":"orthogonal"},{"id":"e36","from":"n36","to":"n37","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e37","from":"n37","to":"n38","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e38","from":"n38","to":"n39","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e39","from":"n39","to":"n40","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e40","from":"n40","to":"n41","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e41","from":"n41","to":"n42","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e42","from":"n42","to":"n43","fromPort":"right","toPort":"left","label":"是 / Yes","kind":"primary","routing":"orthogonal"},{"id":"e43","from":"n43","to":"n44","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e44","from":"n44","to":"n45","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e45","from":"n45","to":"n46","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e46","from":"n46","to":"n47","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e47","from":"n47","to":"n48","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e48","from":"n48","to":"n49","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e49","from":"n49","to":"n50","fromPort":"right","toPort":"left","label":"是 / Yes","kind":"primary","routing":"orthogonal"},{"id":"e50","from":"n50","to":"n51","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e51","from":"n51","to":"n52","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e52","from":"n52","to":"n53","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e53","from":"n53","to":"n54","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e54","from":"n54","to":"n55","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e55","from":"n55","to":"n56","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e56","from":"n56","to":"n57","fromPort":"right","toPort":"left","label":"是 / Yes","kind":"primary","routing":"orthogonal"},{"id":"e57","from":"n57","to":"n58","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e58","from":"n58","to":"n59","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e59","from":"n59","to":"n60","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e60","from":"n60","to":"n61","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e61","from":"n61","to":"n62","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e62","from":"n62","to":"n63","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e63","from":"n63","to":"n64","fromPort":"right","toPort":"left","label":"是 / Yes","kind":"primary","routing":"orthogonal"},{"id":"e64","from":"n64","to":"n65","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e65","from":"n65","to":"n66","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e66","from":"n66","to":"n67","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e67","from":"n67","to":"n68","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e68","from":"n68","to":"n69","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e69","from":"n69","to":"n70","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e70","from":"n70","to":"n71","fromPort":"right","toPort":"left","label":"是 / Yes","kind":"primary","routing":"orthogonal"},{"id":"e71","from":"n71","to":"n72","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e72","from":"n72","to":"n73","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e73","from":"n73","to":"n74","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e74","from":"n74","to":"n75","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e75","from":"n75","to":"n76","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e76","from":"n76","to":"n77","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e77","from":"n77","to":"n78","fromPort":"right","toPort":"left","label":"是 / Yes","kind":"primary","routing":"orthogonal"},{"id":"e78","from":"n78","to":"n79","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"e79","from":"n79","to":"n80","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"feedback-loop","from":"n80","to":"n3","fromPort":"bottom","toPort":"bottom","label":"反馈后重新处理","kind":"feedback","routing":"orthogonal"}],"groups":[{"id":"lane-request","title":"受理泳道","type":"swimlane","style":{}},{"id":"lane-delivery","title":"交付泳道","type":"swimlane","style":{}}],"metadata":{"createdBy":"flowchart-maker acceptance fixtures","overview":false,"subflows":[]}}</script>
   <script>(() => {
@@ -577,7 +547,11 @@ button, input, select { font: inherit; }
       const columns = isVertical ? Math.min(4, Math.max(1, Math.ceil(Math.sqrt(count)))) : Math.min(5, count);
       const rows = Math.ceil(count / columns);
       const cellWidth = Math.max(...bucket.nodes.map((node) => node.size.width)) + GAP_X;
-      const cellHeight = Math.max(...bucket.nodes.map(estimatedHeight)) + GAP_Y;
+      const measuredHeights = bucket.nodes.map(estimatedHeight);
+      const rowHeights = Array.from({ length: rows }, (_, row) => Math.max(
+        ...measuredHeights.slice(row * columns, Math.min((row + 1) * columns, count))
+      ));
+      const rowOffsets = rowHeights.map((_, row) => rowHeights.slice(0, row).reduce((sum, height2) => sum + height2 + GAP_Y, 0));
       const originX = padding + (bucket.groupId ? GROUP_PADDING : 0);
       const originY = groupCursorY + (bucket.groupId ? GROUP_PADDING + GROUP_TITLE_HEIGHT : 0);
       bucket.nodes.forEach((node, index) => {
@@ -585,17 +559,19 @@ button, input, select { font: inherit; }
         const column = index % columns;
         const displayColumn = graph.direction === "RL" ? columns - column - 1 : column;
         const displayRow = graph.direction === "BT" ? rows - row - 1 : row;
+        const nodeHeight = measuredHeights[index];
+        const rowHeight = rowHeights[displayRow];
         positioned.set(node.id, {
           ...node,
           position: {
             x: originX + displayColumn * cellWidth,
-            y: originY + displayRow * cellHeight
+            y: originY + rowOffsets[displayRow] + (rowHeight - nodeHeight) / 2
           },
-          size: { ...node.size, height: estimatedHeight(node) }
+          size: { ...node.size, height: nodeHeight }
         });
       });
       const width = columns * cellWidth - GAP_X + (bucket.groupId ? GROUP_PADDING * 2 : 0);
-      const height = rows * cellHeight - GAP_Y + (bucket.groupId ? GROUP_PADDING * 2 + GROUP_TITLE_HEIGHT : 0);
+      const height = rowHeights.reduce((sum, rowHeight) => sum + rowHeight, 0) + (rows - 1) * GAP_Y + (bucket.groupId ? GROUP_PADDING * 2 + GROUP_TITLE_HEIGHT : 0);
       if (bucket.groupId) {
         const group = laidOutGroups.find((item) => item.id === bucket.groupId);
         group.bounds = { x: padding, y: groupCursorY, width, height };
@@ -743,21 +719,6 @@ button, input, select { font: inherit; }
     };
   }
 
-  // src/export/export-json.js
-  function exportJsonString(graph) {
-    return `${JSON.stringify(normalizeGraph(graph), null, 2)}
-`;
-  }
-  function importJsonString(text) {
-    let parsed;
-    try {
-      parsed = JSON.parse(text);
-    } catch (error) {
-      throw new Error(`\u65E0\u6CD5\u89E3\u6790\u6D41\u7A0B\u56FE JSON\uFF1A${error.message}`);
-    }
-    return normalizeGraph(parsed);
-  }
-
   // src/export/export-svg.js
   var PALETTES = {
     sketch: { background: "#fffdf8", node: "#ffffff", text: "#161616", muted: "#4b5563", border: "#1687d9", edge: "#334155", feedback: "#2b9f88", group: "#eaf5ff" },
@@ -875,6 +836,7 @@ button, input, select { font: inherit; }
     brutal: ["simple-flow-brutal-editable-v1"],
     dark: ["simple-flow-dark-editable-v1"]
   };
+  var SNAP_THRESHOLD = 12;
   function readInitialGraph() {
     const element = document.querySelector("#graph-data");
     if (!element) throw new Error("Missing embedded graph data");
@@ -902,12 +864,6 @@ button, input, select { font: inherit; }
   function safeFilename(value) {
     return sanitizeText(value || "flowchart").replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^-+|-+$/g, "") || "flowchart";
   }
-  function nextId(prefix, collection) {
-    const used = new Set(collection.map((item) => item.id));
-    let index = collection.length + 1;
-    while (used.has(`${prefix}-${index}`)) index += 1;
-    return `${prefix}-${index}`;
-  }
   function createEditor() {
     const viewport = document.querySelector(".workspace-viewport");
     const stage = document.querySelector(".canvas-stage");
@@ -916,20 +872,16 @@ button, input, select { font: inherit; }
     const groupLayer = document.querySelector(".group-layer");
     const edgeLayer = document.querySelector(".edge-layer");
     const toast = document.querySelector(".status-toast");
-    const fileInput = document.querySelector(".json-file-input");
     const zoomOutput = document.querySelector(".zoom-value");
-    const layoutSelect = document.querySelector(".layout-select");
     const scaleNavigation = document.querySelector(".scale-navigation");
     const scaleSummary = document.querySelector(".scale-summary");
     const subflowSelect = document.querySelector(".subflow-select");
     const defaults = readInitialGraph();
     let graph;
     let selectedNodeId = null;
-    let selectedEdgeId = null;
     let zoom = 1;
     let toastTimer = null;
     let drag = null;
-    let resize = null;
     let pan = null;
     const manager = createStateManager({
       storage: localStorage,
@@ -985,7 +937,7 @@ button, input, select { font: inherit; }
         path.setAttribute("d", pathData2(routed.points));
         path.setAttribute("data-edge-id", edge.id);
         path.setAttribute("marker-end", "url(#arrow-head)");
-        path.setAttribute("class", `edge edge-${edge.kind}${edge.id === selectedEdgeId ? " selected" : ""}`);
+        path.setAttribute("class", `edge edge-${edge.kind}`);
         if (edge.kind === "feedback" || edge.kind === "secondary") path.setAttribute("stroke-dasharray", "9 8");
         edgeLayer.append(path);
         if (edge.label) {
@@ -1047,11 +999,7 @@ button, input, select { font: inherit; }
         description.setAttribute("aria-label", `${node.id} \u8282\u70B9\u8BF4\u660E`);
         description.setAttribute("aria-multiline", "true");
         description.textContent = node.description;
-        const handle = document.createElement("button");
-        handle.type = "button";
-        handle.className = "resize-handle";
-        handle.setAttribute("aria-label", `\u8C03\u6574 ${node.title || node.id} \u8282\u70B9\u5927\u5C0F`);
-        element.append(title, description, handle);
+        element.append(title, description);
         nodeLayer.append(element);
       }
     }
@@ -1068,7 +1016,6 @@ button, input, select { font: inherit; }
       document.querySelector('[data-action="redo"]').disabled = !manager.canRedo();
     }
     function updateScaleNavigation() {
-      layoutSelect.value = graph.direction === "TB" || graph.direction === "BT" ? "TB" : "LR";
       const subflows = graph.metadata.subflows || [];
       scaleNavigation.hidden = !graph.metadata.overview;
       if (!graph.metadata.overview) return;
@@ -1129,93 +1076,20 @@ button, input, select { font: inherit; }
       const start = graph.nodes.find((node) => node.type === "start") || graph.nodes[0];
       if (start) focusNode(start.id);
     }
-    function addNode(partial = {}) {
-      const id = sanitizeText(partial.id || nextId("node", graph.nodes));
-      if (graph.nodes.some((node) => node.id === id)) throw new Error(`\u8282\u70B9 "${id}" \u5DF2\u5B58\u5728`);
-      const next = structuredClone(graph);
-      next.nodes.push({
-        id,
-        type: partial.type || "process",
-        title: sanitizeText(partial.title || "\u65B0\u589E\u8282\u70B9"),
-        description: sanitizeText(partial.description || ""),
-        position: partial.position || {
-          x: Math.round((viewport.scrollLeft + 100) / zoom),
-          y: Math.round((viewport.scrollTop + 100) / zoom)
-        },
-        size: partial.size || { width: 220, height: 96 },
-        groupId: partial.groupId ?? null,
-        style: partial.style || {}
-      });
-      selectedNodeId = id;
-      selectedEdgeId = null;
-      return commit(next, "add-node", "\u5DF2\u65B0\u589E\u8282\u70B9");
-    }
-    function removeNode(id = selectedNodeId) {
-      if (!id || !graph.nodes.some((node) => node.id === id)) return false;
-      const next = structuredClone(graph);
-      next.nodes = next.nodes.filter((node) => node.id !== id);
-      next.edges = next.edges.filter((edge) => edge.from !== id && edge.to !== id);
-      selectedNodeId = null;
-      return commit(next, "remove-node", "\u5DF2\u5220\u9664\u8282\u70B9");
-    }
-    function addEdge(partial) {
-      const next = structuredClone(graph);
-      const edge = {
-        id: sanitizeText(partial?.id || nextId("edge", graph.edges)),
-        from: sanitizeText(partial?.from),
-        to: sanitizeText(partial?.to),
-        fromPort: partial?.fromPort || "auto",
-        toPort: partial?.toPort || "auto",
-        label: sanitizeText(partial?.label || ""),
-        kind: partial?.kind || "primary",
-        routing: partial?.routing || "orthogonal"
-      };
-      next.edges.push(edge);
-      selectedEdgeId = edge.id;
-      selectedNodeId = null;
-      return commit(next, "add-edge", "\u5DF2\u65B0\u589E\u8FDE\u7EBF");
-    }
-    function removeEdge(id = selectedEdgeId) {
-      if (!id || !graph.edges.some((edge) => edge.id === id)) return false;
-      const next = structuredClone(graph);
-      next.edges = next.edges.filter((edge) => edge.id !== id);
-      selectedEdgeId = null;
-      return commit(next, "remove-edge", "\u5DF2\u5220\u9664\u8FDE\u7EBF");
-    }
-    function relinkEdge(id, changes) {
-      const next = structuredClone(graph);
-      const edge = next.edges.find((item) => item.id === id);
-      if (!edge) throw new Error(`\u8FDE\u7EBF "${id}" \u4E0D\u5B58\u5728`);
-      Object.assign(edge, changes);
-      return commit(next, "relink-edge", "\u5DF2\u66F4\u65B0\u8FDE\u7EBF");
-    }
-    function setEdgeLabel(id, label) {
-      return relinkEdge(id, { label: sanitizeText(label) });
-    }
-    function importGraph(input) {
-      let imported = typeof input === "string" ? importJsonString(input) : normalizeGraph(input);
-      imported.chartId = graph.chartId;
-      if (imported.nodes.length > 1 && imported.nodes.every((node) => node.position.x === 0 && node.position.y === 0)) {
-        imported = layoutGraph(imported);
-      }
-      selectedNodeId = null;
-      selectedEdgeId = null;
-      return commit(imported, "import", "\u5DF2\u5BFC\u5165\u6D41\u7A0B\u56FE");
-    }
-    function save() {
-      graph = manager.commit(graph, "save");
-      updateHistoryButtons();
-      showStatus("\u5DF2\u4FDD\u5B58");
+    function snapNodeToAlignment(node) {
+      const candidates = graph.nodes.filter((candidate) => candidate.id !== node.id);
+      const centerX = node.position.x + node.size.width / 2;
+      const centerY = node.position.y + node.size.height / 2;
+      const vertical = candidates.map((candidate) => ({ delta: candidate.position.x + candidate.size.width / 2 - centerX })).filter(({ delta }) => Math.abs(delta) <= SNAP_THRESHOLD).sort((first, second) => Math.abs(first.delta) - Math.abs(second.delta))[0];
+      const horizontal = candidates.map((candidate) => ({ delta: candidate.position.y + candidate.size.height / 2 - centerY })).filter(({ delta }) => Math.abs(delta) <= SNAP_THRESHOLD).sort((first, second) => Math.abs(first.delta) - Math.abs(second.delta))[0];
+      if (vertical) node.position.x += vertical.delta;
+      if (horizontal) node.position.y += horizontal.delta;
     }
     async function exportPng() {
       showStatus("\u6B63\u5728\u751F\u6210 PNG\u2026");
       const blob = await graphToPngBlob(graph, { pixelRatio: 2, padding: 40 });
       downloadBlob(blob, `${safeFilename(graph.chartId)}.png`);
       showStatus("PNG \u5DF2\u5BFC\u51FA");
-    }
-    function exportJson() {
-      downloadBlob(new Blob([exportJsonString(graph)], { type: "application/json;charset=utf-8" }), `${safeFilename(graph.chartId)}.json`);
-      showStatus("JSON \u5DF2\u5BFC\u51FA");
     }
     function exportSvg() {
       downloadBlob(new Blob([graphToSvg(graph)], { type: "image/svg+xml;charset=utf-8" }), `${safeFilename(graph.chartId)}.svg`);
@@ -1224,8 +1098,8 @@ button, input, select { font: inherit; }
     nodeLayer.addEventListener("click", (event) => {
       const node = nodeFromTarget(event.target);
       if (!node) return;
+      if (event.target.closest('[contenteditable="true"]')) return;
       selectedNodeId = node.id;
-      selectedEdgeId = null;
       render();
     });
     nodeLayer.addEventListener("keydown", (event) => {
@@ -1235,7 +1109,6 @@ button, input, select { font: inherit; }
       if (!node) return;
       event.preventDefault();
       selectedNodeId = node.id;
-      selectedEdgeId = null;
       render();
       document.getElementById(node.id)?.focus();
     });
@@ -1267,12 +1140,6 @@ button, input, select { font: inherit; }
       if (!nodeElement) return;
       const node = graph.nodes.find((item) => item.id === nodeElement.dataset.nodeId);
       if (event.target.closest('[contenteditable="true"]')) return;
-      if (event.target.closest(".resize-handle")) {
-        resize = { pointerId: event.pointerId, element: nodeElement, nodeId: node.id, x: event.clientX, y: event.clientY, width: nodeElement.offsetWidth, height: nodeElement.offsetHeight };
-        nodeElement.setPointerCapture(event.pointerId);
-        event.stopPropagation();
-        return;
-      }
       drag = { pointerId: event.pointerId, element: nodeElement, nodeId: node.id, x: event.clientX, y: event.clientY, left: node.position.x, top: node.position.y };
       nodeElement.classList.add("dragging");
       nodeElement.setPointerCapture(event.pointerId);
@@ -1288,40 +1155,15 @@ button, input, select { font: inherit; }
         node.position = { x: left, y: top };
         renderEdges();
       }
-      if (resize?.pointerId === event.pointerId) {
-        const width = Math.max(160, resize.width + (event.clientX - resize.x) / zoom);
-        const height = Math.max(72, resize.height + (event.clientY - resize.y) / zoom);
-        resize.element.style.width = `${width}px`;
-        resize.element.style.minHeight = `${height}px`;
-        const node = graph.nodes.find((item) => item.id === resize.nodeId);
-        node.size = { width, height };
-        renderEdges();
-      }
     });
     nodeLayer.addEventListener("pointerup", (event) => {
       if (drag?.pointerId === event.pointerId) {
         drag.element.classList.remove("dragging");
+        const node = graph.nodes.find((item) => item.id === drag.nodeId);
+        snapNodeToAlignment(node);
         drag = null;
         commit(resolveCollisions(graph), "drag", "\u4F4D\u7F6E\u5DF2\u81EA\u52A8\u4FDD\u5B58");
       }
-      if (resize?.pointerId === event.pointerId) {
-        resize = null;
-        commit(resolveCollisions(graph), "resize", "\u5C3A\u5BF8\u5DF2\u81EA\u52A8\u4FDD\u5B58");
-      }
-    });
-    edgeLayer.addEventListener("click", (event) => {
-      const id = event.target.dataset.edgeId || event.target.dataset.edgeLabelId;
-      if (!id) return;
-      selectedEdgeId = id;
-      selectedNodeId = null;
-      render();
-    });
-    edgeLayer.addEventListener("dblclick", (event) => {
-      const id = event.target.dataset.edgeId || event.target.dataset.edgeLabelId;
-      if (!id) return;
-      const edge = graph.edges.find((item) => item.id === id);
-      const label = prompt("\u8FDE\u7EBF\u6807\u7B7E", edge.label);
-      if (label != null) setEdgeLabel(id, label);
     });
     viewport.addEventListener("pointerdown", (event) => {
       if (event.target.closest(".node") || event.target.closest(".edge, .edge-label")) return;
@@ -1348,31 +1190,6 @@ button, input, select { font: inherit; }
       const action = event.target.closest("button")?.dataset.action;
       if (!action) return;
       try {
-        if (action === "add-node") addNode();
-        if (action === "delete-node") removeNode();
-        if (action === "add-edge") {
-          const from = prompt("\u8D77\u70B9\u8282\u70B9 ID", selectedNodeId || graph.nodes[0]?.id || "");
-          if (from == null) return;
-          const to = prompt("\u7EC8\u70B9\u8282\u70B9 ID", graph.nodes.find((node) => node.id !== from)?.id || "");
-          if (to == null) return;
-          const label = prompt("\u8FDE\u7EBF\u6807\u7B7E\uFF08\u53EF\u4E3A\u7A7A\uFF09", "") ?? "";
-          addEdge({ from, to, label });
-        }
-        if (action === "delete-edge") removeEdge();
-        if (action === "relink-edge") {
-          if (!selectedEdgeId) {
-            showStatus("\u8BF7\u5148\u9009\u62E9\u4E00\u6761\u8FDE\u7EBF");
-            return;
-          }
-          const edge = graph.edges.find((item) => item.id === selectedEdgeId);
-          const from = prompt("\u65B0\u7684\u8D77\u70B9\u8282\u70B9 ID", edge.from);
-          if (from == null) return;
-          const to = prompt("\u65B0\u7684\u7EC8\u70B9\u8282\u70B9 ID", edge.to);
-          if (to == null) return;
-          const label = prompt("\u8FDE\u7EBF\u6807\u7B7E", edge.label);
-          if (label == null) return;
-          relinkEdge(edge.id, { from, to, label: sanitizeText(label) });
-        }
         if (action === "undo") {
           graph = manager.undo();
           render();
@@ -1383,11 +1200,9 @@ button, input, select { font: inherit; }
           render();
           showStatus("\u5DF2\u91CD\u505A");
         }
-        if (action === "save") save();
-        if (action === "reset" && manager.reset(() => confirm("\u786E\u5B9A\u91CD\u7F6E\u4E3A\u521D\u59CB\u6D41\u7A0B\u56FE\u5417\uFF1F\u6B64\u64CD\u4F5C\u53EF\u901A\u8FC7\u64A4\u9500\u524D\u7684\u5BFC\u51FA\u6587\u4EF6\u6062\u590D\u3002"))) {
+        if (action === "reset" && manager.reset(() => confirm("\u786E\u5B9A\u91CD\u7F6E\u4E3A\u521D\u59CB\u6D41\u7A0B\u56FE\u5417\uFF1F"))) {
           graph = manager.getState();
           selectedNodeId = null;
-          selectedEdgeId = null;
           render();
           showStatus("\u5DF2\u91CD\u7F6E");
         }
@@ -1395,31 +1210,12 @@ button, input, select { font: inherit; }
         if (action === "zoom-in") setZoom(zoom + 0.1, { x: viewport.clientWidth / 2, y: viewport.clientHeight / 2 });
         if (action === "zoom-100") setZoom(1);
         if (action === "zoom-fit") fitView();
-        if (action === "import-json") fileInput.click();
-        if (action === "export-json") exportJson();
         if (action === "export-svg") exportSvg();
         if (action === "export-png") await exportPng();
       } catch (error) {
         console.error(error);
         showStatus(`\u64CD\u4F5C\u5931\u8D25\uFF1A${error.message}`);
       }
-    });
-    fileInput.addEventListener("change", async () => {
-      const file = fileInput.files?.[0];
-      if (!file) return;
-      try {
-        importGraph(await file.text());
-      } catch (error) {
-        showStatus(error.message);
-      } finally {
-        fileInput.value = "";
-      }
-    });
-    layoutSelect.addEventListener("change", () => {
-      const next = structuredClone(graph);
-      next.direction = layoutSelect.value;
-      commit(layoutGraph(next), "layout-change", "\u5DF2\u91CD\u65B0\u5E03\u5C40");
-      focusStart();
     });
     subflowSelect.addEventListener("change", () => {
       if (subflowSelect.value === "overview") {
@@ -1440,27 +1236,14 @@ button, input, select { font: inherit; }
         graph = manager.redo();
         render();
       }
-      if ((event.key === "Delete" || event.key === "Backspace") && document.activeElement === viewport) {
-        if (selectedNodeId) removeNode();
-        else if (selectedEdgeId) removeEdge();
-      }
     });
     addEventListener("resize", updateStage);
     render({ preserveScroll: false });
     requestAnimationFrame(focusStart);
     return Object.freeze({
       getGraph: () => structuredClone(graph),
-      addNode,
-      removeNode,
-      addEdge,
-      removeEdge,
-      relinkEdge,
-      setEdgeLabel,
-      importGraph,
-      exportJson,
       exportSvg,
       exportPng,
-      save,
       undo() {
         graph = manager.undo();
         render();

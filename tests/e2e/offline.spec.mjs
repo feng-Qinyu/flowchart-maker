@@ -36,7 +36,6 @@ test('standalone template remains editable, persistent, draggable, and exportabl
   const movedPosition = await page.evaluate(() => window.flowchartEditor.getGraph().nodes.find((item) => item.id === 'input').position);
   expect(movedPosition.x).toBeGreaterThan(48);
 
-  await expectDownload(page, '导出 JSON');
   await expectDownload(page, '导出 SVG');
   await expectDownload(page, '导出 PNG');
   expect(externalRequests).toEqual([]);

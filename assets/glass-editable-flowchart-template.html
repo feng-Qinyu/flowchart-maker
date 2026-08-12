@@ -79,9 +79,8 @@ button, input, select { font: inherit; }
 }
 
 .zoom-value { min-width: 46px; text-align: center; font-size: 14px; font-weight: 700; }
-.layout-control, .scale-navigation { font-size: 14px; font-weight: 700; }
-.layout-control { display: inline-flex; align-items: center; gap: 5px; }
-.layout-select, .subflow-select {
+.scale-navigation { font-size: 14px; font-weight: 700; }
+.subflow-select {
   min-height: 32px;
   max-width: 190px;
   border: 1px solid var(--toolbar-border);
@@ -175,21 +174,9 @@ button, input, select { font: inherit; }
 .node-description { color: var(--muted-color); font-size: 20px; line-height: 1.4; }
 .node-title:empty::before { content: "未命名节点"; color: var(--muted-color); }
 
-.resize-handle {
-  position: absolute;
-  right: 3px;
-  bottom: 3px;
-  width: 18px;
-  height: 18px;
-  border: 0;
-  background: linear-gradient(135deg, transparent 45%, var(--border-color) 46% 58%, transparent 59% 68%, var(--border-color) 69% 82%, transparent 83%);
-  cursor: nwse-resize;
-}
-
-.edge { fill: none; stroke: var(--edge-color); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; pointer-events: stroke; cursor: pointer; }
+.edge { fill: none; stroke: var(--edge-color); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .edge-feedback, .edge-secondary { stroke: var(--feedback-color); stroke-dasharray: 9 8; }
-.edge.selected { stroke-width: 6; filter: drop-shadow(0 0 2px var(--focus-color)); }
-.edge-label { fill: var(--text-color); font-size: 16px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--canvas-bg); stroke-width: 7px; stroke-linejoin: round; pointer-events: auto; cursor: text; }
+.edge-label { fill: var(--text-color); font-size: 16px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--canvas-bg); stroke-width: 7px; stroke-linejoin: round; pointer-events: none; }
 .arrow-head { fill: var(--edge-color); }
 
 .status-toast {
@@ -213,7 +200,7 @@ button, input, select { font: inherit; }
   .toolbar { max-height: 148px; overflow-y: auto; padding: 6px; gap: 5px; }
   .toolbar-group { gap: 4px; }
   .toolbar button { min-height: 36px; padding: 5px 8px; font-size: 14px; }
-  .layout-select, .subflow-select { min-height: 36px; max-width: 150px; }
+  .subflow-select { min-height: 36px; max-width: 150px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -225,19 +212,11 @@ button, input, select { font: inherit; }
 </style>
 </head>
 <body data-theme="glass">
-  <main class="flowchart-app" aria-label="可编辑流程图">
-    <div class="toolbar" role="toolbar" aria-label="流程图编辑工具">
-      <div class="toolbar-group" aria-label="结构编辑">
-        <button type="button" data-action="add-node">新增节点</button>
-        <button type="button" data-action="delete-node">删除节点</button>
-        <button type="button" data-action="add-edge">新增连线</button>
-        <button type="button" data-action="relink-edge">修改连线</button>
-        <button type="button" data-action="delete-edge">删除连线</button>
-      </div>
+  <main class="flowchart-app" aria-label="可轻量编辑的展示流程图">
+    <div class="toolbar" role="toolbar" aria-label="流程图展示工具">
       <div class="toolbar-group" aria-label="历史记录">
         <button type="button" data-action="undo">撤销</button>
         <button type="button" data-action="redo">重做</button>
-        <button type="button" data-action="save">保存</button>
         <button type="button" data-action="reset">重置</button>
       </div>
       <div class="toolbar-group" aria-label="视图控制">
@@ -246,16 +225,8 @@ button, input, select { font: inherit; }
         <button type="button" data-action="zoom-in" aria-label="放大">＋</button>
         <button type="button" data-action="zoom-100">100%</button>
         <button type="button" data-action="zoom-fit">适应窗口</button>
-        <label class="layout-control">布局
-          <select class="layout-select" aria-label="流程图布局方向">
-            <option value="LR">横向分组</option>
-            <option value="TB">纵向泳道</option>
-          </select>
-        </label>
       </div>
-      <div class="toolbar-group" aria-label="导入导出">
-        <button type="button" data-action="import-json">导入 JSON</button>
-        <button type="button" data-action="export-json">导出 JSON</button>
+      <div class="toolbar-group" aria-label="图片导出">
         <button type="button" data-action="export-svg">导出 SVG</button>
         <button type="button" data-action="export-png">导出 PNG</button>
       </div>
@@ -274,7 +245,6 @@ button, input, select { font: inherit; }
       </div>
     </section>
     <div class="status-toast" role="status" aria-live="polite"></div>
-    <input class="json-file-input" type="file" accept="application/json,.json" hidden aria-label="选择流程图 JSON 文件">
   </main>
   <script id="graph-data" type="application/json">{"schemaVersion":1,"chartId":"glass-flowchart-template","title":"","theme":"glass","direction":"LR","canvas":{"width":960,"height":640,"padding":48,"minScale":0.7},"nodes":[{"id":"input","type":"start","title":"用户输入","description":"任务与目标","position":{"x":0,"y":0},"size":{"width":230,"height":104},"groupId":null,"style":{}},{"id":"context","type":"process","title":"Context","description":"历史、计划、约束","position":{"x":0,"y":0},"size":{"width":250,"height":104},"groupId":null,"style":{}},{"id":"decision","type":"decision","title":"决策","description":"下一步？","position":{"x":0,"y":0},"size":{"width":180,"height":180},"groupId":null,"style":{}},{"id":"runtime","type":"process","title":"Runtime","description":"执行动作","position":{"x":0,"y":0},"size":{"width":230,"height":104},"groupId":null,"style":{}},{"id":"tool","type":"data","title":"工具","description":"文件 / API","position":{"x":0,"y":0},"size":{"width":230,"height":104},"groupId":null,"style":{}},{"id":"observation","type":"end","title":"Observation","description":"结果回填","position":{"x":0,"y":0},"size":{"width":260,"height":104},"groupId":null,"style":{}}],"edges":[{"id":"input-context","from":"input","to":"context","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"context-decision","from":"context","to":"decision","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"decision-runtime","from":"decision","to":"runtime","fromPort":"right","toPort":"left","label":"是","kind":"primary","routing":"orthogonal"},{"id":"runtime-tool","from":"runtime","to":"tool","fromPort":"bottom","toPort":"top","label":"","kind":"primary","routing":"orthogonal"},{"id":"tool-observation","from":"tool","to":"observation","fromPort":"left","toPort":"right","label":"","kind":"primary","routing":"orthogonal"},{"id":"observation-input","from":"observation","to":"input","fromPort":"bottom","toPort":"bottom","label":"反馈","kind":"feedback","routing":"orthogonal"}],"groups":[],"metadata":{"createdBy":"flowchart-maker","overview":false,"subflows":[]}}</script>
   <script>(() => {
@@ -576,7 +546,11 @@ button, input, select { font: inherit; }
       const columns = isVertical ? Math.min(4, Math.max(1, Math.ceil(Math.sqrt(count)))) : Math.min(5, count);
       const rows = Math.ceil(count / columns);
       const cellWidth = Math.max(...bucket.nodes.map((node) => node.size.width)) + GAP_X;
-      const cellHeight = Math.max(...bucket.nodes.map(estimatedHeight)) + GAP_Y;
+      const measuredHeights = bucket.nodes.map(estimatedHeight);
+      const rowHeights = Array.from({ length: rows }, (_, row) => Math.max(
+        ...measuredHeights.slice(row * columns, Math.min((row + 1) * columns, count))
+      ));
+      const rowOffsets = rowHeights.map((_, row) => rowHeights.slice(0, row).reduce((sum, height2) => sum + height2 + GAP_Y, 0));
       const originX = padding + (bucket.groupId ? GROUP_PADDING : 0);
       const originY = groupCursorY + (bucket.groupId ? GROUP_PADDING + GROUP_TITLE_HEIGHT : 0);
       bucket.nodes.forEach((node, index) => {
@@ -584,17 +558,19 @@ button, input, select { font: inherit; }
         const column = index % columns;
         const displayColumn = graph.direction === "RL" ? columns - column - 1 : column;
         const displayRow = graph.direction === "BT" ? rows - row - 1 : row;
+        const nodeHeight = measuredHeights[index];
+        const rowHeight = rowHeights[displayRow];
         positioned.set(node.id, {
           ...node,
           position: {
             x: originX + displayColumn * cellWidth,
-            y: originY + displayRow * cellHeight
+            y: originY + rowOffsets[displayRow] + (rowHeight - nodeHeight) / 2
           },
-          size: { ...node.size, height: estimatedHeight(node) }
+          size: { ...node.size, height: nodeHeight }
         });
       });
       const width = columns * cellWidth - GAP_X + (bucket.groupId ? GROUP_PADDING * 2 : 0);
-      const height = rows * cellHeight - GAP_Y + (bucket.groupId ? GROUP_PADDING * 2 + GROUP_TITLE_HEIGHT : 0);
+      const height = rowHeights.reduce((sum, rowHeight) => sum + rowHeight, 0) + (rows - 1) * GAP_Y + (bucket.groupId ? GROUP_PADDING * 2 + GROUP_TITLE_HEIGHT : 0);
       if (bucket.groupId) {
         const group = laidOutGroups.find((item) => item.id === bucket.groupId);
         group.bounds = { x: padding, y: groupCursorY, width, height };
@@ -742,21 +718,6 @@ button, input, select { font: inherit; }
     };
   }
 
-  // src/export/export-json.js
-  function exportJsonString(graph) {
-    return `${JSON.stringify(normalizeGraph(graph), null, 2)}
-`;
-  }
-  function importJsonString(text) {
-    let parsed;
-    try {
-      parsed = JSON.parse(text);
-    } catch (error) {
-      throw new Error(`\u65E0\u6CD5\u89E3\u6790\u6D41\u7A0B\u56FE JSON\uFF1A${error.message}`);
-    }
-    return normalizeGraph(parsed);
-  }
-
   // src/export/export-svg.js
   var PALETTES = {
     sketch: { background: "#fffdf8", node: "#ffffff", text: "#161616", muted: "#4b5563", border: "#1687d9", edge: "#334155", feedback: "#2b9f88", group: "#eaf5ff" },
@@ -874,6 +835,7 @@ button, input, select { font: inherit; }
     brutal: ["simple-flow-brutal-editable-v1"],
     dark: ["simple-flow-dark-editable-v1"]
   };
+  var SNAP_THRESHOLD = 12;
   function readInitialGraph() {
     const element = document.querySelector("#graph-data");
     if (!element) throw new Error("Missing embedded graph data");
@@ -901,12 +863,6 @@ button, input, select { font: inherit; }
   function safeFilename(value) {
     return sanitizeText(value || "flowchart").replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^-+|-+$/g, "") || "flowchart";
   }
-  function nextId(prefix, collection) {
-    const used = new Set(collection.map((item) => item.id));
-    let index = collection.length + 1;
-    while (used.has(`${prefix}-${index}`)) index += 1;
-    return `${prefix}-${index}`;
-  }
   function createEditor() {
     const viewport = document.querySelector(".workspace-viewport");
     const stage = document.querySelector(".canvas-stage");
@@ -915,20 +871,16 @@ button, input, select { font: inherit; }
     const groupLayer = document.querySelector(".group-layer");
     const edgeLayer = document.querySelector(".edge-layer");
     const toast = document.querySelector(".status-toast");
-    const fileInput = document.querySelector(".json-file-input");
     const zoomOutput = document.querySelector(".zoom-value");
-    const layoutSelect = document.querySelector(".layout-select");
     const scaleNavigation = document.querySelector(".scale-navigation");
     const scaleSummary = document.querySelector(".scale-summary");
     const subflowSelect = document.querySelector(".subflow-select");
     const defaults = readInitialGraph();
     let graph;
     let selectedNodeId = null;
-    let selectedEdgeId = null;
     let zoom = 1;
     let toastTimer = null;
     let drag = null;
-    let resize = null;
     let pan = null;
     const manager = createStateManager({
       storage: localStorage,
@@ -984,7 +936,7 @@ button, input, select { font: inherit; }
         path.setAttribute("d", pathData2(routed.points));
         path.setAttribute("data-edge-id", edge.id);
         path.setAttribute("marker-end", "url(#arrow-head)");
-        path.setAttribute("class", `edge edge-${edge.kind}${edge.id === selectedEdgeId ? " selected" : ""}`);
+        path.setAttribute("class", `edge edge-${edge.kind}`);
         if (edge.kind === "feedback" || edge.kind === "secondary") path.setAttribute("stroke-dasharray", "9 8");
         edgeLayer.append(path);
         if (edge.label) {
@@ -1046,11 +998,7 @@ button, input, select { font: inherit; }
         description.setAttribute("aria-label", `${node.id} \u8282\u70B9\u8BF4\u660E`);
         description.setAttribute("aria-multiline", "true");
         description.textContent = node.description;
-        const handle = document.createElement("button");
-        handle.type = "button";
-        handle.className = "resize-handle";
-        handle.setAttribute("aria-label", `\u8C03\u6574 ${node.title || node.id} \u8282\u70B9\u5927\u5C0F`);
-        element.append(title, description, handle);
+        element.append(title, description);
         nodeLayer.append(element);
       }
     }
@@ -1067,7 +1015,6 @@ button, input, select { font: inherit; }
       document.querySelector('[data-action="redo"]').disabled = !manager.canRedo();
     }
     function updateScaleNavigation() {
-      layoutSelect.value = graph.direction === "TB" || graph.direction === "BT" ? "TB" : "LR";
       const subflows = graph.metadata.subflows || [];
       scaleNavigation.hidden = !graph.metadata.overview;
       if (!graph.metadata.overview) return;
@@ -1128,93 +1075,20 @@ button, input, select { font: inherit; }
       const start = graph.nodes.find((node) => node.type === "start") || graph.nodes[0];
       if (start) focusNode(start.id);
     }
-    function addNode(partial = {}) {
-      const id = sanitizeText(partial.id || nextId("node", graph.nodes));
-      if (graph.nodes.some((node) => node.id === id)) throw new Error(`\u8282\u70B9 "${id}" \u5DF2\u5B58\u5728`);
-      const next = structuredClone(graph);
-      next.nodes.push({
-        id,
-        type: partial.type || "process",
-        title: sanitizeText(partial.title || "\u65B0\u589E\u8282\u70B9"),
-        description: sanitizeText(partial.description || ""),
-        position: partial.position || {
-          x: Math.round((viewport.scrollLeft + 100) / zoom),
-          y: Math.round((viewport.scrollTop + 100) / zoom)
-        },
-        size: partial.size || { width: 220, height: 96 },
-        groupId: partial.groupId ?? null,
-        style: partial.style || {}
-      });
-      selectedNodeId = id;
-      selectedEdgeId = null;
-      return commit(next, "add-node", "\u5DF2\u65B0\u589E\u8282\u70B9");
-    }
-    function removeNode(id = selectedNodeId) {
-      if (!id || !graph.nodes.some((node) => node.id === id)) return false;
-      const next = structuredClone(graph);
-      next.nodes = next.nodes.filter((node) => node.id !== id);
-      next.edges = next.edges.filter((edge) => edge.from !== id && edge.to !== id);
-      selectedNodeId = null;
-      return commit(next, "remove-node", "\u5DF2\u5220\u9664\u8282\u70B9");
-    }
-    function addEdge(partial) {
-      const next = structuredClone(graph);
-      const edge = {
-        id: sanitizeText(partial?.id || nextId("edge", graph.edges)),
-        from: sanitizeText(partial?.from),
-        to: sanitizeText(partial?.to),
-        fromPort: partial?.fromPort || "auto",
-        toPort: partial?.toPort || "auto",
-        label: sanitizeText(partial?.label || ""),
-        kind: partial?.kind || "primary",
-        routing: partial?.routing || "orthogonal"
-      };
-      next.edges.push(edge);
-      selectedEdgeId = edge.id;
-      selectedNodeId = null;
-      return commit(next, "add-edge", "\u5DF2\u65B0\u589E\u8FDE\u7EBF");
-    }
-    function removeEdge(id = selectedEdgeId) {
-      if (!id || !graph.edges.some((edge) => edge.id === id)) return false;
-      const next = structuredClone(graph);
-      next.edges = next.edges.filter((edge) => edge.id !== id);
-      selectedEdgeId = null;
-      return commit(next, "remove-edge", "\u5DF2\u5220\u9664\u8FDE\u7EBF");
-    }
-    function relinkEdge(id, changes) {
-      const next = structuredClone(graph);
-      const edge = next.edges.find((item) => item.id === id);
-      if (!edge) throw new Error(`\u8FDE\u7EBF "${id}" \u4E0D\u5B58\u5728`);
-      Object.assign(edge, changes);
-      return commit(next, "relink-edge", "\u5DF2\u66F4\u65B0\u8FDE\u7EBF");
-    }
-    function setEdgeLabel(id, label) {
-      return relinkEdge(id, { label: sanitizeText(label) });
-    }
-    function importGraph(input) {
-      let imported = typeof input === "string" ? importJsonString(input) : normalizeGraph(input);
-      imported.chartId = graph.chartId;
-      if (imported.nodes.length > 1 && imported.nodes.every((node) => node.position.x === 0 && node.position.y === 0)) {
-        imported = layoutGraph(imported);
-      }
-      selectedNodeId = null;
-      selectedEdgeId = null;
-      return commit(imported, "import", "\u5DF2\u5BFC\u5165\u6D41\u7A0B\u56FE");
-    }
-    function save() {
-      graph = manager.commit(graph, "save");
-      updateHistoryButtons();
-      showStatus("\u5DF2\u4FDD\u5B58");
+    function snapNodeToAlignment(node) {
+      const candidates = graph.nodes.filter((candidate) => candidate.id !== node.id);
+      const centerX = node.position.x + node.size.width / 2;
+      const centerY = node.position.y + node.size.height / 2;
+      const vertical = candidates.map((candidate) => ({ delta: candidate.position.x + candidate.size.width / 2 - centerX })).filter(({ delta }) => Math.abs(delta) <= SNAP_THRESHOLD).sort((first, second) => Math.abs(first.delta) - Math.abs(second.delta))[0];
+      const horizontal = candidates.map((candidate) => ({ delta: candidate.position.y + candidate.size.height / 2 - centerY })).filter(({ delta }) => Math.abs(delta) <= SNAP_THRESHOLD).sort((first, second) => Math.abs(first.delta) - Math.abs(second.delta))[0];
+      if (vertical) node.position.x += vertical.delta;
+      if (horizontal) node.position.y += horizontal.delta;
     }
     async function exportPng() {
       showStatus("\u6B63\u5728\u751F\u6210 PNG\u2026");
       const blob = await graphToPngBlob(graph, { pixelRatio: 2, padding: 40 });
       downloadBlob(blob, `${safeFilename(graph.chartId)}.png`);
       showStatus("PNG \u5DF2\u5BFC\u51FA");
-    }
-    function exportJson() {
-      downloadBlob(new Blob([exportJsonString(graph)], { type: "application/json;charset=utf-8" }), `${safeFilename(graph.chartId)}.json`);
-      showStatus("JSON \u5DF2\u5BFC\u51FA");
     }
     function exportSvg() {
       downloadBlob(new Blob([graphToSvg(graph)], { type: "image/svg+xml;charset=utf-8" }), `${safeFilename(graph.chartId)}.svg`);
@@ -1223,8 +1097,8 @@ button, input, select { font: inherit; }
     nodeLayer.addEventListener("click", (event) => {
       const node = nodeFromTarget(event.target);
       if (!node) return;
+      if (event.target.closest('[contenteditable="true"]')) return;
       selectedNodeId = node.id;
-      selectedEdgeId = null;
       render();
     });
     nodeLayer.addEventListener("keydown", (event) => {
@@ -1234,7 +1108,6 @@ button, input, select { font: inherit; }
       if (!node) return;
       event.preventDefault();
       selectedNodeId = node.id;
-      selectedEdgeId = null;
       render();
       document.getElementById(node.id)?.focus();
     });
@@ -1266,12 +1139,6 @@ button, input, select { font: inherit; }
       if (!nodeElement) return;
       const node = graph.nodes.find((item) => item.id === nodeElement.dataset.nodeId);
       if (event.target.closest('[contenteditable="true"]')) return;
-      if (event.target.closest(".resize-handle")) {
-        resize = { pointerId: event.pointerId, element: nodeElement, nodeId: node.id, x: event.clientX, y: event.clientY, width: nodeElement.offsetWidth, height: nodeElement.offsetHeight };
-        nodeElement.setPointerCapture(event.pointerId);
-        event.stopPropagation();
-        return;
-      }
       drag = { pointerId: event.pointerId, element: nodeElement, nodeId: node.id, x: event.clientX, y: event.clientY, left: node.position.x, top: node.position.y };
       nodeElement.classList.add("dragging");
       nodeElement.setPointerCapture(event.pointerId);
@@ -1287,40 +1154,15 @@ button, input, select { font: inherit; }
         node.position = { x: left, y: top };
         renderEdges();
       }
-      if (resize?.pointerId === event.pointerId) {
-        const width = Math.max(160, resize.width + (event.clientX - resize.x) / zoom);
-        const height = Math.max(72, resize.height + (event.clientY - resize.y) / zoom);
-        resize.element.style.width = `${width}px`;
-        resize.element.style.minHeight = `${height}px`;
-        const node = graph.nodes.find((item) => item.id === resize.nodeId);
-        node.size = { width, height };
-        renderEdges();
-      }
     });
     nodeLayer.addEventListener("pointerup", (event) => {
       if (drag?.pointerId === event.pointerId) {
         drag.element.classList.remove("dragging");
+        const node = graph.nodes.find((item) => item.id === drag.nodeId);
+        snapNodeToAlignment(node);
         drag = null;
         commit(resolveCollisions(graph), "drag", "\u4F4D\u7F6E\u5DF2\u81EA\u52A8\u4FDD\u5B58");
       }
-      if (resize?.pointerId === event.pointerId) {
-        resize = null;
-        commit(resolveCollisions(graph), "resize", "\u5C3A\u5BF8\u5DF2\u81EA\u52A8\u4FDD\u5B58");
-      }
-    });
-    edgeLayer.addEventListener("click", (event) => {
-      const id = event.target.dataset.edgeId || event.target.dataset.edgeLabelId;
-      if (!id) return;
-      selectedEdgeId = id;
-      selectedNodeId = null;
-      render();
-    });
-    edgeLayer.addEventListener("dblclick", (event) => {
-      const id = event.target.dataset.edgeId || event.target.dataset.edgeLabelId;
-      if (!id) return;
-      const edge = graph.edges.find((item) => item.id === id);
-      const label = prompt("\u8FDE\u7EBF\u6807\u7B7E", edge.label);
-      if (label != null) setEdgeLabel(id, label);
     });
     viewport.addEventListener("pointerdown", (event) => {
       if (event.target.closest(".node") || event.target.closest(".edge, .edge-label")) return;
@@ -1347,31 +1189,6 @@ button, input, select { font: inherit; }
       const action = event.target.closest("button")?.dataset.action;
       if (!action) return;
       try {
-        if (action === "add-node") addNode();
-        if (action === "delete-node") removeNode();
-        if (action === "add-edge") {
-          const from = prompt("\u8D77\u70B9\u8282\u70B9 ID", selectedNodeId || graph.nodes[0]?.id || "");
-          if (from == null) return;
-          const to = prompt("\u7EC8\u70B9\u8282\u70B9 ID", graph.nodes.find((node) => node.id !== from)?.id || "");
-          if (to == null) return;
-          const label = prompt("\u8FDE\u7EBF\u6807\u7B7E\uFF08\u53EF\u4E3A\u7A7A\uFF09", "") ?? "";
-          addEdge({ from, to, label });
-        }
-        if (action === "delete-edge") removeEdge();
-        if (action === "relink-edge") {
-          if (!selectedEdgeId) {
-            showStatus("\u8BF7\u5148\u9009\u62E9\u4E00\u6761\u8FDE\u7EBF");
-            return;
-          }
-          const edge = graph.edges.find((item) => item.id === selectedEdgeId);
-          const from = prompt("\u65B0\u7684\u8D77\u70B9\u8282\u70B9 ID", edge.from);
-          if (from == null) return;
-          const to = prompt("\u65B0\u7684\u7EC8\u70B9\u8282\u70B9 ID", edge.to);
-          if (to == null) return;
-          const label = prompt("\u8FDE\u7EBF\u6807\u7B7E", edge.label);
-          if (label == null) return;
-          relinkEdge(edge.id, { from, to, label: sanitizeText(label) });
-        }
         if (action === "undo") {
           graph = manager.undo();
           render();
@@ -1382,11 +1199,9 @@ button, input, select { font: inherit; }
           render();
           showStatus("\u5DF2\u91CD\u505A");
         }
-        if (action === "save") save();
-        if (action === "reset" && manager.reset(() => confirm("\u786E\u5B9A\u91CD\u7F6E\u4E3A\u521D\u59CB\u6D41\u7A0B\u56FE\u5417\uFF1F\u6B64\u64CD\u4F5C\u53EF\u901A\u8FC7\u64A4\u9500\u524D\u7684\u5BFC\u51FA\u6587\u4EF6\u6062\u590D\u3002"))) {
+        if (action === "reset" && manager.reset(() => confirm("\u786E\u5B9A\u91CD\u7F6E\u4E3A\u521D\u59CB\u6D41\u7A0B\u56FE\u5417\uFF1F"))) {
           graph = manager.getState();
           selectedNodeId = null;
-          selectedEdgeId = null;
           render();
           showStatus("\u5DF2\u91CD\u7F6E");
         }
@@ -1394,31 +1209,12 @@ button, input, select { font: inherit; }
         if (action === "zoom-in") setZoom(zoom + 0.1, { x: viewport.clientWidth / 2, y: viewport.clientHeight / 2 });
         if (action === "zoom-100") setZoom(1);
         if (action === "zoom-fit") fitView();
-        if (action === "import-json") fileInput.click();
-        if (action === "export-json") exportJson();
         if (action === "export-svg") exportSvg();
         if (action === "export-png") await exportPng();
       } catch (error) {
         console.error(error);
         showStatus(`\u64CD\u4F5C\u5931\u8D25\uFF1A${error.message}`);
       }
-    });
-    fileInput.addEventListener("change", async () => {
-      const file = fileInput.files?.[0];
-      if (!file) return;
-      try {
-        importGraph(await file.text());
-      } catch (error) {
-        showStatus(error.message);
-      } finally {
-        fileInput.value = "";
-      }
-    });
-    layoutSelect.addEventListener("change", () => {
-      const next = structuredClone(graph);
-      next.direction = layoutSelect.value;
-      commit(layoutGraph(next), "layout-change", "\u5DF2\u91CD\u65B0\u5E03\u5C40");
-      focusStart();
     });
     subflowSelect.addEventListener("change", () => {
       if (subflowSelect.value === "overview") {
@@ -1439,27 +1235,14 @@ button, input, select { font: inherit; }
         graph = manager.redo();
         render();
       }
-      if ((event.key === "Delete" || event.key === "Backspace") && document.activeElement === viewport) {
-        if (selectedNodeId) removeNode();
-        else if (selectedEdgeId) removeEdge();
-      }
     });
     addEventListener("resize", updateStage);
     render({ preserveScroll: false });
     requestAnimationFrame(focusStart);
     return Object.freeze({
       getGraph: () => structuredClone(graph),
-      addNode,
-      removeNode,
-      addEdge,
-      removeEdge,
-      relinkEdge,
-      setEdgeLabel,
-      importGraph,
-      exportJson,
       exportSvg,
       exportPng,
-      save,
       undo() {
         graph = manager.undo();
         render();

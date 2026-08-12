@@ -40,10 +40,9 @@ try {
   for (const size of ['small', 'medium', 'large', 'very-large']) {
     const fixture = JSON.parse(await readFile(resolve(`tests/fixtures/graphs/${size}.json`), 'utf8'));
     await page.setViewportSize({ width: 1512, height: 982 });
-    await page.goto(`${baseUrl}/assets/formal-editable-flowchart-template.html?chartId=${size}-evidence`);
+    await page.goto(`${baseUrl}/examples/${size}/flowchart.html?chartId=${size}-evidence`);
     await page.evaluate(() => localStorage.clear());
     await page.reload();
-    await page.evaluate((graph) => window.flowchartEditor.importGraph(graph), fixture);
     const laidOut = await page.evaluate(() => window.flowchartEditor.getGraph());
     await writeFile(resolve(`examples/${size}/flowchart.json`), `${JSON.stringify(laidOut, null, 2)}\n`);
     await page.screenshot({ path: resolve(screenshotDirectory, `${size}.png`) });
