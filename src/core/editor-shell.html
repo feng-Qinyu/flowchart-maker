@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flowchart Maker · __THEME_NAME__</title>
+  <style>__EDITOR_CSS__</style>
+</head>
+<body data-theme="__THEME_NAME__">
+  <main class="flowchart-app" aria-label="可编辑流程图">
+    <div class="toolbar" role="toolbar" aria-label="流程图编辑工具">
+      <div class="toolbar-group" aria-label="结构编辑">
+        <button type="button" data-action="add-node">新增节点</button>
+        <button type="button" data-action="delete-node">删除节点</button>
+        <button type="button" data-action="add-edge">新增连线</button>
+        <button type="button" data-action="delete-edge">删除连线</button>
+      </div>
+      <div class="toolbar-group" aria-label="历史记录">
+        <button type="button" data-action="undo">撤销</button>
+        <button type="button" data-action="redo">重做</button>
+        <button type="button" data-action="save">保存</button>
+        <button type="button" data-action="reset">重置</button>
+      </div>
+      <div class="toolbar-group" aria-label="视图控制">
+        <button type="button" data-action="zoom-out" aria-label="缩小">−</button>
+        <output class="zoom-value" aria-live="polite">100%</output>
+        <button type="button" data-action="zoom-in" aria-label="放大">＋</button>
+        <button type="button" data-action="zoom-100">100%</button>
+        <button type="button" data-action="zoom-fit">适应窗口</button>
+      </div>
+      <div class="toolbar-group" aria-label="导入导出">
+        <button type="button" data-action="import-json">导入 JSON</button>
+        <button type="button" data-action="export-json">导出 JSON</button>
+        <button type="button" data-action="export-svg">导出 SVG</button>
+        <button type="button" data-action="export-png">导出 PNG</button>
+      </div>
+    </div>
+    <section class="workspace-viewport" tabindex="0" aria-label="流程图工作区，可滚动和平移">
+      <div class="canvas-stage">
+        <div class="canvas" id="canvas">
+          <div class="group-layer" aria-hidden="true"></div>
+          <svg class="edge-layer" aria-label="流程连线"></svg>
+          <div class="node-layer"></div>
+        </div>
+      </div>
+    </section>
+    <div class="status-toast" role="status" aria-live="polite"></div>
+    <input class="json-file-input" type="file" accept="application/json,.json" hidden aria-label="选择流程图 JSON 文件">
+  </main>
+  <script id="graph-data" type="application/json">__GRAPH_JSON__</script>
+  <script>__RUNTIME_JS__</script>
+</body>
+</html>

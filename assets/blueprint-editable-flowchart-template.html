@@ -1,291 +1,1315 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Blueprint Flow</title>
-  <style>
-    :root {
-      --page: #071b35;
-      --canvas-bg: #071b35;
-      --ink: #e8fbff;
-      --muted: #9be9f9;
-      --node-bg: rgba(7,34,65,.92);
-      --border: #66e2ff;
-      --accent: #66e2ff;
-      --accent-2: #7df7d8;
-      --radius: 2px;
-      --shadow: 0 0 0 1px rgba(102,226,255,.18), 0 0 24px rgba(102,226,255,.14);
-      --stroke: 2.7;
-      --dash: 8 7;
-      --font: "DIN Condensed", "Avenir Next Condensed", "PingFang SC", sans-serif;
-    }
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flowchart Maker · blueprint</title>
+  <style>:root {
+  --zoom: 1;
+  --page-bg: #fffdf8;
+  --canvas-bg: #fffdf8;
+  --node-bg: #ffffff;
+  --text-color: #151515;
+  --muted-color: #4b5563;
+  --border-color: #1687d9;
+  --edge-color: #334155;
+  --feedback-color: #18796b;
+  --group-bg: #eaf5ff;
+  --focus-color: #005fcc;
+  --toolbar-bg: rgba(255, 255, 255, .96);
+  --toolbar-border: #cbd5e1;
+  --node-radius: 8px;
+  --node-shadow: 0 8px 22px rgba(15, 23, 42, .12);
+  color-scheme: light;
+}
 
-    * { box-sizing: border-box; }
+* { box-sizing: border-box; }
 
-    html,
-    body {
-      width: 100%;
-      height: 100%;
-      margin: 0;
-      overflow: hidden;
-      background: var(--page);
-      color: var(--ink);
-      font-family: var(--font);
-      word-break: keep-all;
-      user-select: none;
-    }
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--page-bg);
+  color: var(--text-color);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
 
-    body { display: grid; place-items: center; }
+button, input { font: inherit; }
 
-    .canvas {
-      position: relative;
-      width: 1920px;
-      height: 1056px;
-      transform-origin: center;
-      background: var(--canvas-bg);
-      overflow: hidden;
-      
-    }
+.flowchart-app {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
 
-    svg#edges {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      overflow: visible;
-      pointer-events: none;
-      z-index: 1;
-    }
+.toolbar {
+  position: relative;
+  z-index: 100;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-height: 48px;
+  padding: 7px 10px;
+  background: var(--toolbar-bg);
+  border-bottom: 1px solid var(--toolbar-border);
+  box-shadow: 0 3px 12px rgba(15, 23, 42, .08);
+}
 
-    .node {
-      position: absolute;
-      min-height: 94px;
-      padding: 20px 22px;
-      color: var(--ink);
-      background: var(--node-bg);
-      border: 2px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      cursor: grab;
-      z-index: 2;
-    }
+.toolbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 
-    .node.dragging { cursor: grabbing; opacity: .94; z-index: 5; }
+.toolbar button {
+  min-height: 32px;
+  padding: 5px 9px;
+  border: 1px solid var(--toolbar-border);
+  border-radius: 6px;
+  background: var(--toolbar-bg);
+  color: var(--text-color);
+  cursor: pointer;
+}
 
-    .node h2 {
-      margin: 0 0 10px;
-      color: var(--ink);
-      font-size: 28px;
-      line-height: 1.08;
-      font-weight: 900;
-      letter-spacing: 0;
-      white-space: nowrap;
-    }
+.toolbar button:hover { border-color: var(--border-color); }
+.toolbar button:disabled { opacity: .45; cursor: not-allowed; }
+.toolbar button:focus-visible, .workspace-viewport:focus-visible, [contenteditable="true"]:focus-visible {
+  outline: 3px solid var(--focus-color);
+  outline-offset: 2px;
+}
 
-    .node p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 20px;
-      line-height: 1.45;
-      white-space: nowrap;
-    }
+.zoom-value { min-width: 46px; text-align: center; font-size: 14px; font-weight: 700; }
 
-    .node [contenteditable="true"] {
-      user-select: text;
-      cursor: text;
-      outline: none;
-      border-radius: 3px;
-    }
+.workspace-viewport {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--page-bg);
+  cursor: grab;
+  touch-action: none;
+}
 
-    .node [contenteditable="true"]:focus,
-    .edge-label:focus {
-      background: rgba(255, 255, 255, .38);
-      box-shadow: 0 0 0 3px rgba(255, 255, 255, .16);
-    }
+.workspace-viewport.panning { cursor: grabbing; }
+.canvas-stage { position: relative; min-width: 100%; min-height: 100%; }
 
-    .diamond {
-      width: 172px;
-      height: 172px;
-      min-height: 172px;
-      padding: 0;
-      border: 0;
-      background: transparent;
-      box-shadow: none;
-      display: grid;
-      place-items: center;
-    }
+.canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: scale(var(--zoom));
+  transform-origin: top left;
+  background: var(--canvas-bg);
+  overflow: visible;
+}
 
-    .diamond-shape {
-      position: absolute;
-      inset: 0;
-      width: 172px;
-      height: 172px;
-      overflow: visible;
-      pointer-events: none;
-      z-index: 1;
-    }
+.group-layer, .node-layer, .edge-layer { position: absolute; inset: 0; }
+.edge-layer { width: 100%; height: 100%; overflow: visible; z-index: 2; }
+.group-layer { z-index: 1; pointer-events: none; }
+.node-layer { z-index: 3; pointer-events: none; }
 
-    .diamond-shape polygon {
-      fill: var(--node-bg);
-      stroke: var(--border);
-      stroke-width: 2.4;
-      vector-effect: non-scaling-stroke;
-    }
+.flow-group {
+  position: absolute;
+  padding: 14px 18px;
+  border: 2px dashed var(--border-color);
+  border-radius: 8px;
+  background: var(--group-bg);
+  color: var(--text-color);
+  font-size: 16px;
+  font-weight: 750;
+}
 
-    .diamond h2,
-    .diamond p {
-      position: absolute;
-      z-index: 2;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 132px;
-      text-align: center;
-      white-space: normal;
-    }
+.node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-width: 160px;
+  min-height: 72px;
+  padding: 18px 20px;
+  border: 2px solid var(--border-color);
+  border-radius: var(--node-radius);
+  background: var(--node-bg);
+  color: var(--text-color);
+  box-shadow: var(--node-shadow);
+  cursor: grab;
+  pointer-events: auto;
+  user-select: none;
+}
 
-    .diamond h2 {
-      top: 54px;
-      margin: 0;
-    }
+.node[data-type="start"], .node[data-type="end"] { border-radius: 999px; }
+.node[data-type="decision"] {
+  padding: 34px 26px;
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.node.selected { outline: 4px solid var(--focus-color); outline-offset: 4px; }
+.node.dragging { cursor: grabbing; opacity: .92; }
 
-    .diamond p {
-      top: 94px;
-      margin: 0;
-    }
+.node-title, .node-description {
+  display: block;
+  width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  white-space: pre-wrap;
+  text-align: center;
+  user-select: text;
+  cursor: text;
+}
 
-    .edge {
-      fill: none;
-      stroke: var(--accent);
-      stroke-width: var(--stroke);
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
+.node-title { font-size: 24px; line-height: 1.25; font-weight: 800; }
+.node-description { color: var(--muted-color); font-size: 20px; line-height: 1.4; }
+.node-title:empty::before { content: "未命名节点"; color: var(--muted-color); }
 
-    .edge.dashed {
-      stroke: var(--accent-2);
-      stroke-width: calc(var(--stroke) - .3px);
-      stroke-dasharray: var(--dash);
-    }
+.resize-handle {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  background: linear-gradient(135deg, transparent 45%, var(--border-color) 46% 58%, transparent 59% 68%, var(--border-color) 69% 82%, transparent 83%);
+  cursor: nwse-resize;
+}
 
-    .edge-label {
-      position: absolute;
-      z-index: 3;
-      min-width: 24px;
-      padding: 2px 8px;
-      color: var(--accent-2);
-      background: transparent;
-      font-size: 22px;
-      font-weight: 900;
-      line-height: 1;
-      text-align: center;
-      cursor: text;
-      user-select: text;
-      white-space: nowrap;
-    }
+.edge { fill: none; stroke: var(--edge-color); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; pointer-events: stroke; cursor: pointer; }
+.edge-feedback, .edge-secondary { stroke: var(--feedback-color); stroke-dasharray: 9 8; }
+.edge.selected { stroke-width: 6; filter: drop-shadow(0 0 2px var(--focus-color)); }
+.edge-label { fill: var(--text-color); font-size: 16px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--canvas-bg); stroke-width: 7px; stroke-linejoin: round; pointer-events: auto; cursor: text; }
+.arrow-head { fill: var(--edge-color); }
 
-    .toolbar {
-      position: fixed;
-      right: 14px;
-      bottom: 14px;
-      z-index: 20;
-      display: flex;
-      gap: 8px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }
+.status-toast {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 200;
+  max-width: min(360px, calc(100vw - 28px));
+  padding: 9px 13px;
+  border-radius: 7px;
+  background: var(--text-color);
+  color: var(--node-bg);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity .15s ease, transform .15s ease;
+  pointer-events: none;
+}
+.status-toast.visible { opacity: 1; transform: translateY(0); }
 
-    .toolbar button {
-      border: 1px solid rgba(0, 0, 0, .18);
-      border-radius: 6px;
-      background: rgba(255, 255, 255, .9);
-      color: #151515;
-      padding: 7px 10px;
-      font-size: 13px;
-      cursor: pointer;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, .08);
-    }
+@media (max-width: 700px) {
+  .toolbar { max-height: 148px; overflow-y: auto; padding: 6px; gap: 5px; }
+  .toolbar-group { gap: 4px; }
+  .toolbar button { min-height: 36px; padding: 5px 8px; font-size: 14px; }
+}
 
-    .node h2{letter-spacing:.02em}.diamond h2{font-size:25px}
-  </style>
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; }
+}
+
+:root { color-scheme:dark; --page-bg:#071b35; --canvas-bg:#071b35; --node-bg:#0b294b; --text-color:#e8fbff; --muted-color:#9be9f9; --border-color:#66e2ff; --edge-color:#66e2ff; --feedback-color:#7df7d8; --group-bg:#092542; --focus-color:#fff; --toolbar-bg:#0b294b; --toolbar-border:#438ba3; --node-radius:2px; --node-shadow:0 0 20px rgba(102,226,255,.14); }
+
+</style>
 </head>
-<body>
-  <div class="canvas" id="canvas">
-    <svg id="edges" viewBox="0 0 1920 1056" aria-hidden="true">
-      <defs>
-        <marker id="arrow" markerWidth="7" markerHeight="7" refX="6.4" refY="3.5" orient="auto" markerUnits="strokeWidth"><path d="M.8,.8 L6.4,3.5 L.8,6.2 Z" fill="var(--accent)" stroke="none"></path></marker>
-        <marker id="arrowAlt" markerWidth="7" markerHeight="7" refX="6.4" refY="3.5" orient="auto" markerUnits="strokeWidth"><path d="M.8,.8 L6.4,3.5 L.8,6.2 Z" fill="var(--accent-2)" stroke="none"></path></marker>
-      </defs>
-    </svg>
-
-    <article class="node input" id="input" style="left:375px; top:400px; width:230px;"><h2 contenteditable="true">用户输入</h2><p contenteditable="true">任务与目标</p></article>
-    <article class="node context" id="context" style="left:695px; top:400px; width:260px;"><h2 contenteditable="true">Context</h2><p contenteditable="true">历史、计划、约束</p></article>
-    <article class="node diamond decide" id="decision" style="left:1035px; top:362px;"><svg class="diamond-shape" viewBox="0 0 172 172" aria-hidden="true"><polygon points="86,4 168,86 86,168 4,86"></polygon></svg><h2 contenteditable="true">决策</h2><p contenteditable="true">下一步?</p></article>
-    <article class="node runtime" id="runtime" style="left:1315px; top:400px; width:230px;"><h2 contenteditable="true">Runtime</h2><p contenteditable="true">执行动作</p></article>
-    <article class="node tool" id="tool" style="left:1315px; top:600px; width:230px;"><h2 contenteditable="true">工具</h2><p contenteditable="true">文件 / API</p></article>
-    <article class="node observe" id="observation" style="left:695px; top:600px; width:260px;"><h2 contenteditable="true">Observation</h2><p contenteditable="true">结果回填</p></article>
-
-    <div class="edge-label" id="label-yes" contenteditable="true" style="left:1207px; top:435px;">是</div>
-    <div class="edge-label" id="label-loop" contenteditable="true" style="left:435px; top:618px;">反馈</div>
-  </div>
-
-  <div class="toolbar"><button id="saveBtn">保存</button><button id="resetBtn">重置</button><button id="exportBtn">导出 JSON</button><button id="exportPngBtn">导出 PNG</button></div>
-
-  <script>
-    const canvas = document.getElementById("canvas");
-    const svg = document.getElementById("edges");
-    const STORAGE_KEY = "simple-flow-blueprint-editable-v1";
-    const DOWNLOAD_NAME = "simple-flow-blueprint.png";
-    const edges = [
-      { from: "input", to: "context", kind: "normal" },
-      { from: "context", to: "decision", kind: "normal" },
-      { from: "decision", to: "runtime", kind: "normal", fromSide: "right", toSide: "left" },
-      { from: "runtime", to: "tool", kind: "normal", fromSide: "bottom", toSide: "top" },
-      { from: "tool", to: "observation", kind: "normal", fromSide: "left", toSide: "right" },
-      { from: "observation", to: "input", kind: "dashed", fromSide: "left", toSide: "bottom", curve: "loop" }
-    ];
-
-    function scaleCanvas() { const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1056); canvas.style.transform = `scale(${scale})`; }
-    function rect(id) { const el = document.getElementById(id); return { el, x: parseFloat(el.style.left), y: parseFloat(el.style.top), w: el.offsetWidth, h: el.offsetHeight, shape: el.classList.contains("diamond") ? "diamond" : "rect" }; }
-    function port(r, side) {
-      if (r.shape === "diamond") { if (side === "left") return [r.x + 4, r.y + r.h / 2]; if (side === "right") return [r.x + r.w - 4, r.y + r.h / 2]; if (side === "top") return [r.x + r.w / 2, r.y + 4]; return [r.x + r.w / 2, r.y + r.h - 4]; }
-      if (side === "left") return [r.x, r.y + r.h / 2]; if (side === "right") return [r.x + r.w, r.y + r.h / 2]; if (side === "top") return [r.x + r.w / 2, r.y]; return [r.x + r.w / 2, r.y + r.h];
+<body data-theme="blueprint">
+  <main class="flowchart-app" aria-label="可编辑流程图">
+    <div class="toolbar" role="toolbar" aria-label="流程图编辑工具">
+      <div class="toolbar-group" aria-label="结构编辑">
+        <button type="button" data-action="add-node">新增节点</button>
+        <button type="button" data-action="delete-node">删除节点</button>
+        <button type="button" data-action="add-edge">新增连线</button>
+        <button type="button" data-action="delete-edge">删除连线</button>
+      </div>
+      <div class="toolbar-group" aria-label="历史记录">
+        <button type="button" data-action="undo">撤销</button>
+        <button type="button" data-action="redo">重做</button>
+        <button type="button" data-action="save">保存</button>
+        <button type="button" data-action="reset">重置</button>
+      </div>
+      <div class="toolbar-group" aria-label="视图控制">
+        <button type="button" data-action="zoom-out" aria-label="缩小">−</button>
+        <output class="zoom-value" aria-live="polite">100%</output>
+        <button type="button" data-action="zoom-in" aria-label="放大">＋</button>
+        <button type="button" data-action="zoom-100">100%</button>
+        <button type="button" data-action="zoom-fit">适应窗口</button>
+      </div>
+      <div class="toolbar-group" aria-label="导入导出">
+        <button type="button" data-action="import-json">导入 JSON</button>
+        <button type="button" data-action="export-json">导出 JSON</button>
+        <button type="button" data-action="export-svg">导出 SVG</button>
+        <button type="button" data-action="export-png">导出 PNG</button>
+      </div>
+    </div>
+    <section class="workspace-viewport" tabindex="0" aria-label="流程图工作区，可滚动和平移">
+      <div class="canvas-stage">
+        <div class="canvas" id="canvas">
+          <div class="group-layer" aria-hidden="true"></div>
+          <svg class="edge-layer" aria-label="流程连线"></svg>
+          <div class="node-layer"></div>
+        </div>
+      </div>
+    </section>
+    <div class="status-toast" role="status" aria-live="polite"></div>
+    <input class="json-file-input" type="file" accept="application/json,.json" hidden aria-label="选择流程图 JSON 文件">
+  </main>
+  <script id="graph-data" type="application/json">{"schemaVersion":1,"chartId":"blueprint-flowchart-template","title":"","theme":"blueprint","direction":"LR","canvas":{"width":960,"height":640,"padding":48,"minScale":0.7},"nodes":[{"id":"input","type":"start","title":"用户输入","description":"任务与目标","position":{"x":0,"y":0},"size":{"width":230,"height":104},"groupId":null,"style":{}},{"id":"context","type":"process","title":"Context","description":"历史、计划、约束","position":{"x":0,"y":0},"size":{"width":250,"height":104},"groupId":null,"style":{}},{"id":"decision","type":"decision","title":"决策","description":"下一步？","position":{"x":0,"y":0},"size":{"width":180,"height":180},"groupId":null,"style":{}},{"id":"runtime","type":"process","title":"Runtime","description":"执行动作","position":{"x":0,"y":0},"size":{"width":230,"height":104},"groupId":null,"style":{}},{"id":"tool","type":"data","title":"工具","description":"文件 / API","position":{"x":0,"y":0},"size":{"width":230,"height":104},"groupId":null,"style":{}},{"id":"observation","type":"end","title":"Observation","description":"结果回填","position":{"x":0,"y":0},"size":{"width":260,"height":104},"groupId":null,"style":{}}],"edges":[{"id":"input-context","from":"input","to":"context","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"context-decision","from":"context","to":"decision","fromPort":"right","toPort":"left","label":"","kind":"primary","routing":"orthogonal"},{"id":"decision-runtime","from":"decision","to":"runtime","fromPort":"right","toPort":"left","label":"是","kind":"primary","routing":"orthogonal"},{"id":"runtime-tool","from":"runtime","to":"tool","fromPort":"bottom","toPort":"top","label":"","kind":"primary","routing":"orthogonal"},{"id":"tool-observation","from":"tool","to":"observation","fromPort":"left","toPort":"right","label":"","kind":"primary","routing":"orthogonal"},{"id":"observation-input","from":"observation","to":"input","fromPort":"bottom","toPort":"bottom","label":"反馈","kind":"feedback","routing":"orthogonal"}],"groups":[],"metadata":{"createdBy":"flowchart-maker","overview":false,"subflows":[]}}</script>
+  <script>(() => {
+  // src/core/graph-model.js
+  var GRAPH_SCHEMA_VERSION = 1;
+  var PORTS = /* @__PURE__ */ new Set(["top", "right", "bottom", "left", "auto"]);
+  var DIRECTIONS = /* @__PURE__ */ new Set(["LR", "RL", "TB", "BT"]);
+  var NODE_TYPES = /* @__PURE__ */ new Set(["start", "end", "process", "decision", "data", "note"]);
+  var GraphValidationError = class extends Error {
+    constructor(errors) {
+      super(errors.join("; "));
+      this.name = "GraphValidationError";
+      this.errors = errors;
     }
-    function outsidePort(r, side, gap = 4) { const [x, y] = port(r, side); if (side === "left") return [x - gap, y]; if (side === "right") return [x + gap, y]; if (side === "top") return [x, y - gap]; return [x, y + gap]; }
-    function sides(a, b) { const dx = b.x + b.w / 2 - (a.x + a.w / 2); const dy = b.y + b.h / 2 - (a.y + a.h / 2); if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? ["right", "left"] : ["left", "right"]; return dy > 0 ? ["bottom", "top"] : ["top", "bottom"]; }
-    function pathBetween(edge) {
-      const a = rect(edge.from); const b = rect(edge.to); const sourceSide = edge.fromSide || sides(a, b)[0]; const targetSide = edge.toSide || sides(a, b)[1]; const s = outsidePort(a, sourceSide); const t = outsidePort(b, targetSide);
-      if (edge.curve === "loop") return `M${s[0]},${s[1]} C${s[0] - 220},${s[1] + 18} ${t[0] + 68},${t[1] + 190} ${t[0]},${t[1]}`;
-      if (sourceSide === "bottom" && targetSide === "top") { const my = (s[1] + t[1]) / 2; return `M${s[0]},${s[1]} C${s[0]},${my} ${t[0]},${my} ${t[0]},${t[1]}`; }
-      if (sourceSide === "right" || sourceSide === "left") { const mx = (s[0] + t[0]) / 2; return `M${s[0]},${s[1]} C${mx},${s[1]} ${mx},${t[1]} ${t[0]},${t[1]}`; }
-      const my = (s[1] + t[1]) / 2; return `M${s[0]},${s[1]} C${s[0]},${my} ${t[0]},${my} ${t[0]},${t[1]}`;
+  };
+  function finiteNumber(value, fallback) {
+    return Number.isFinite(Number(value)) ? Number(value) : fallback;
+  }
+  function sanitizeText(value) {
+    return String(value ?? "").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/\r\n?/g, "\n").trim();
+  }
+  function normalizeNode(node, index) {
+    const type = NODE_TYPES.has(node?.type) ? node.type : "process";
+    const defaultHeight = type === "decision" ? 180 : 96;
+    const defaultWidth = type === "decision" ? 180 : 220;
+    return {
+      id: sanitizeText(node?.id || `node-${index + 1}`),
+      type,
+      title: sanitizeText(node?.title),
+      description: sanitizeText(node?.description),
+      position: {
+        x: finiteNumber(node?.position?.x, 0),
+        y: finiteNumber(node?.position?.y, 0)
+      },
+      size: {
+        width: Math.max(160, finiteNumber(node?.size?.width, defaultWidth)),
+        height: Math.max(72, finiteNumber(node?.size?.height, defaultHeight))
+      },
+      groupId: node?.groupId == null ? null : sanitizeText(node.groupId),
+      style: node?.style && typeof node.style === "object" ? structuredClone(node.style) : {}
+    };
+  }
+  function normalizeEdge(edge, index) {
+    return {
+      id: sanitizeText(edge?.id || `edge-${index + 1}`),
+      from: sanitizeText(edge?.from),
+      to: sanitizeText(edge?.to),
+      fromPort: PORTS.has(edge?.fromPort) ? edge.fromPort : sanitizeText(edge?.fromPort || "auto"),
+      toPort: PORTS.has(edge?.toPort) ? edge.toPort : sanitizeText(edge?.toPort || "auto"),
+      label: sanitizeText(edge?.label),
+      kind: sanitizeText(edge?.kind || "primary"),
+      routing: sanitizeText(edge?.routing || "orthogonal")
+    };
+  }
+  function normalizeGroup(group, index) {
+    const normalized = {
+      id: sanitizeText(group?.id || `group-${index + 1}`),
+      title: sanitizeText(group?.title),
+      type: sanitizeText(group?.type || "phase"),
+      style: group?.style && typeof group.style === "object" ? structuredClone(group.style) : {}
+    };
+    if (group?.bounds) {
+      normalized.bounds = {
+        x: finiteNumber(group.bounds.x, 0),
+        y: finiteNumber(group.bounds.y, 0),
+        width: Math.max(0, finiteNumber(group.bounds.width, 0)),
+        height: Math.max(0, finiteNumber(group.bounds.height, 0))
+      };
     }
-    function renderEdges() { [...svg.querySelectorAll("path.edge")].forEach(p => p.remove()); for (const edge of edges) { const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("class", `edge ${edge.kind === "dashed" ? "dashed" : ""}`); p.setAttribute("d", pathBetween(edge)); p.setAttribute("marker-end", edge.kind === "dashed" ? "url(#arrowAlt)" : "url(#arrow)"); svg.appendChild(p); } }
-    function makeDraggable(node) {
-      let start = null;
-      node.addEventListener("pointerdown", (event) => { if (event.target.closest("[contenteditable='true']")) return; const scale = canvas.getBoundingClientRect().width / 1920; start = { x: event.clientX, y: event.clientY, left: parseFloat(node.style.left), top: parseFloat(node.style.top), scale }; node.classList.add("dragging"); node.setPointerCapture(event.pointerId); });
-      node.addEventListener("pointermove", (event) => { if (!start) return; const left = start.left + (event.clientX - start.x) / start.scale; const top = start.top + (event.clientY - start.y) / start.scale; node.style.left = `${Math.max(0, Math.min(1900 - node.offsetWidth, left))}px`; node.style.top = `${Math.max(0, Math.min(1040 - node.offsetHeight, top))}px`; renderEdges(); });
-      node.addEventListener("pointerup", () => { start = null; node.classList.remove("dragging"); });
+    return normalized;
+  }
+  function validateGraph(graph) {
+    const errors = [];
+    if (!graph || typeof graph !== "object") return ["graph must be an object"];
+    if (graph.schemaVersion !== GRAPH_SCHEMA_VERSION) errors.push(`unsupported schemaVersion "${graph.schemaVersion}"`);
+    if (!graph.chartId) errors.push("chartId is required");
+    if (!Array.isArray(graph.nodes)) errors.push("nodes must be an array");
+    if (!Array.isArray(graph.edges)) errors.push("edges must be an array");
+    if (!Array.isArray(graph.groups)) errors.push("groups must be an array");
+    if (errors.length) return errors;
+    const nodeIds = /* @__PURE__ */ new Set();
+    for (const node of graph.nodes) {
+      if (!node.id) errors.push("node id is required");
+      else if (nodeIds.has(node.id)) errors.push(`duplicate node id "${node.id}"`);
+      nodeIds.add(node.id);
     }
-    function collectState() { return { nodes: [...document.querySelectorAll(".node")].map(node => ({ id: node.id, left: node.style.left, top: node.style.top, html: node.innerHTML })), labels: [...document.querySelectorAll(".edge-label")].map(label => ({ id: label.id, left: label.style.left, top: label.style.top, text: label.textContent })) }; }
-    function applyState(state) { if (!state) return; for (const item of state.nodes || []) { const node = document.getElementById(item.id); if (!node) continue; node.style.left = item.left; node.style.top = item.top; node.innerHTML = item.html; } for (const item of state.labels || []) { const label = document.getElementById(item.id); if (!label) continue; label.style.left = item.left; label.style.top = item.top; label.textContent = item.text; } }
-    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(collectState())); }
-    function inlineStyles(source, clone) { const sourceEls = [source, ...source.querySelectorAll("*")]; const cloneEls = [clone, ...clone.querySelectorAll("*")]; sourceEls.forEach((sourceEl, index) => { const cloneEl = cloneEls[index]; if (!cloneEl || !(sourceEl instanceof Element)) return; const computed = getComputedStyle(sourceEl); cloneEl.setAttribute("style", Array.from(computed).map(name => `${name}:${computed.getPropertyValue(name)}`).join(";")); }); }
+    const groupIds = /* @__PURE__ */ new Set();
+    for (const group of graph.groups) {
+      if (!group.id) errors.push("group id is required");
+      else if (groupIds.has(group.id)) errors.push(`duplicate group id "${group.id}"`);
+      groupIds.add(group.id);
+    }
+    for (const node of graph.nodes) {
+      if (node.groupId && !groupIds.has(node.groupId)) {
+        errors.push(`node "${node.id}" references unknown group "${node.groupId}"`);
+      }
+    }
+    const edgeIds = /* @__PURE__ */ new Set();
+    for (const edge of graph.edges) {
+      if (!edge.id) errors.push("edge id is required");
+      else if (edgeIds.has(edge.id)) errors.push(`duplicate edge id "${edge.id}"`);
+      edgeIds.add(edge.id);
+      if (!nodeIds.has(edge.from)) errors.push(`edge "${edge.id}" references unknown node "${edge.from}"`);
+      if (!nodeIds.has(edge.to)) errors.push(`edge "${edge.id}" references unknown node "${edge.to}"`);
+      if (!PORTS.has(edge.fromPort)) errors.push(`edge "${edge.id}" has invalid fromPort "${edge.fromPort}"`);
+      if (!PORTS.has(edge.toPort)) errors.push(`edge "${edge.id}" has invalid toPort "${edge.toPort}"`);
+    }
+    return errors;
+  }
+  function normalizeGraph(input) {
+    const chartId = sanitizeText(input?.chartId || `flowchart-${Date.now()}`);
+    const normalized = {
+      schemaVersion: GRAPH_SCHEMA_VERSION,
+      chartId,
+      title: sanitizeText(input?.title),
+      theme: sanitizeText(input?.theme || "sketch"),
+      direction: DIRECTIONS.has(input?.direction) ? input.direction : "LR",
+      canvas: {
+        width: Math.max(320, finiteNumber(input?.canvas?.width, 960)),
+        height: Math.max(240, finiteNumber(input?.canvas?.height, 640)),
+        padding: Math.max(24, finiteNumber(input?.canvas?.padding, 48)),
+        minScale: Math.min(1, Math.max(0.7, finiteNumber(input?.canvas?.minScale, 0.7)))
+      },
+      nodes: Array.isArray(input?.nodes) ? input.nodes.map(normalizeNode) : [],
+      edges: Array.isArray(input?.edges) ? input.edges.map(normalizeEdge) : [],
+      groups: Array.isArray(input?.groups) ? input.groups.map(normalizeGroup) : [],
+      metadata: {
+        ...input?.metadata && typeof input.metadata === "object" ? structuredClone(input.metadata) : {},
+        overview: Boolean(input?.metadata?.overview),
+        subflows: Array.isArray(input?.metadata?.subflows) ? structuredClone(input.metadata.subflows) : []
+      }
+    };
+    const errors = validateGraph(normalized);
+    if (errors.length) throw new GraphValidationError(errors);
+    return normalized;
+  }
+
+  // src/core/state-manager.js
+  var clone = (value) => structuredClone(value);
+  function storageKey(chartId, schemaVersion = 1) {
+    return `flowchart:${chartId}:v${schemaVersion}`;
+  }
+  function createStateManager({ storage, initialGraph, legacyKeys = [], onChange = () => {
+  } }) {
+    const defaults = normalizeGraph(initialGraph);
+    const key = storageKey(defaults.chartId, defaults.schemaVersion);
+    function readCandidate(raw, sourceKey) {
+      try {
+        return normalizeGraph(JSON.parse(raw));
+      } catch {
+        if (sourceKey === key) storage.setItem(`${key}:corrupt`, raw);
+        return null;
+      }
+    }
+    let current = null;
+    const stored = storage.getItem(key);
+    if (stored != null) current = readCandidate(stored, key);
+    if (!current) {
+      for (const legacyKey of legacyKeys) {
+        const raw = storage.getItem(legacyKey);
+        if (raw == null) continue;
+        storage.setItem(`${legacyKey}:backup`, raw);
+        const migrated = readCandidate(raw, legacyKey);
+        storage.removeItem(legacyKey);
+        if (migrated) {
+          migrated.chartId = defaults.chartId;
+          current = normalizeGraph(migrated);
+          break;
+        }
+      }
+    }
+    current ||= defaults;
+    storage.setItem(key, JSON.stringify(current));
+    let history = [clone(current)];
+    let historyIndex = 0;
+    function persist(next, reason) {
+      current = normalizeGraph(next);
+      storage.setItem(key, JSON.stringify(current));
+      onChange(clone(current), reason);
+      return clone(current);
+    }
+    return {
+      key,
+      getState: () => clone(current),
+      commit(next, reason = "edit") {
+        const committed = persist(next, reason);
+        history = history.slice(0, historyIndex + 1);
+        history.push(clone(committed));
+        historyIndex = history.length - 1;
+        return committed;
+      },
+      undo() {
+        if (historyIndex > 0) historyIndex -= 1;
+        return persist(history[historyIndex], "undo");
+      },
+      redo() {
+        if (historyIndex < history.length - 1) historyIndex += 1;
+        return persist(history[historyIndex], "redo");
+      },
+      canUndo: () => historyIndex > 0,
+      canRedo: () => historyIndex < history.length - 1,
+      reset(confirmReset = () => true) {
+        if (!confirmReset()) return false;
+        persist(defaults, "reset");
+        history = [clone(defaults)];
+        historyIndex = 0;
+        return true;
+      },
+      clear() {
+        storage.removeItem(key);
+      }
+    };
+  }
+
+  // src/layout/layout-engine.js
+  var GROUP_PADDING = 40;
+  var GROUP_TITLE_HEIGHT = 44;
+  var GAP_X = 90;
+  var GAP_Y = 70;
+  function estimatedHeight(node) {
+    const textLength = node.title.length + node.description.length;
+    const lineCount = Math.max(1, Math.ceil(textLength / 18));
+    return Math.max(node.size.height, 62 + lineCount * 26);
+  }
+  function makeSubflows(nodes, chunkSize = 30) {
+    const subflows = [];
+    for (let index = 0; index < nodes.length; index += chunkSize) {
+      subflows.push({
+        id: `subflow-${subflows.length + 1}`,
+        title: `\u5B50\u6D41\u7A0B ${subflows.length + 1}`,
+        nodeIds: nodes.slice(index, index + chunkSize).map((node) => node.id)
+      });
+    }
+    return subflows;
+  }
+  function layoutGraph(input) {
+    const graph = normalizeGraph(input);
+    const isVertical = graph.direction === "TB" || graph.direction === "BT";
+    const padding = graph.canvas.padding;
+    const groupOrder = graph.groups.map((group) => group.id);
+    const ungrouped = graph.nodes.some((node) => !node.groupId) ? [null] : [];
+    const buckets = [...groupOrder, ...ungrouped].map((groupId) => ({
+      groupId,
+      nodes: graph.nodes.filter((node) => node.groupId === groupId)
+    })).filter((bucket) => bucket.nodes.length);
+    let groupCursorY = padding;
+    const positioned = /* @__PURE__ */ new Map();
+    const laidOutGroups = graph.groups.map((group) => ({ ...group }));
+    for (const bucket of buckets) {
+      const count = bucket.nodes.length;
+      const columns = isVertical ? Math.min(4, Math.max(1, Math.ceil(Math.sqrt(count)))) : Math.min(5, count);
+      const rows = Math.ceil(count / columns);
+      const cellWidth = Math.max(...bucket.nodes.map((node) => node.size.width)) + GAP_X;
+      const cellHeight = Math.max(...bucket.nodes.map(estimatedHeight)) + GAP_Y;
+      const originX = padding + (bucket.groupId ? GROUP_PADDING : 0);
+      const originY = groupCursorY + (bucket.groupId ? GROUP_PADDING + GROUP_TITLE_HEIGHT : 0);
+      bucket.nodes.forEach((node, index) => {
+        const row = Math.floor(index / columns);
+        const column = index % columns;
+        const displayColumn = graph.direction === "RL" ? columns - column - 1 : column;
+        const displayRow = graph.direction === "BT" ? rows - row - 1 : row;
+        positioned.set(node.id, {
+          ...node,
+          position: {
+            x: originX + displayColumn * cellWidth,
+            y: originY + displayRow * cellHeight
+          },
+          size: { ...node.size, height: estimatedHeight(node) }
+        });
+      });
+      const width = columns * cellWidth - GAP_X + (bucket.groupId ? GROUP_PADDING * 2 : 0);
+      const height = rows * cellHeight - GAP_Y + (bucket.groupId ? GROUP_PADDING * 2 + GROUP_TITLE_HEIGHT : 0);
+      if (bucket.groupId) {
+        const group = laidOutGroups.find((item) => item.id === bucket.groupId);
+        group.bounds = { x: padding, y: groupCursorY, width, height };
+      }
+      groupCursorY += height + GAP_Y;
+    }
+    const nodes = graph.nodes.map((node) => positioned.get(node.id));
+    const maxRight = Math.max(padding + 320, ...nodes.map((node) => node.position.x + node.size.width + padding));
+    const maxBottom = Math.max(padding + 240, ...nodes.map((node) => node.position.y + node.size.height + padding));
+    const metadata = {
+      ...graph.metadata,
+      overview: nodes.length > 30,
+      subflows: nodes.length > 60 ? makeSubflows(nodes) : graph.metadata.subflows
+    };
+    return {
+      ...graph,
+      canvas: {
+        ...graph.canvas,
+        width: Math.max(graph.canvas.width, maxRight),
+        height: Math.max(graph.canvas.height, maxBottom),
+        minScale: Math.max(0.7, graph.canvas.minScale)
+      },
+      nodes,
+      groups: laidOutGroups,
+      metadata
+    };
+  }
+
+  // src/layout/edge-router.js
+  var DEFAULT_CLEARANCE = 24;
+  function nodePort(node, requested, other) {
+    const centerX = node.position.x + node.size.width / 2;
+    const centerY = node.position.y + node.size.height / 2;
+    let port = requested;
+    if (!port || port === "auto") {
+      const otherX = other.position.x + other.size.width / 2;
+      const otherY = other.position.y + other.size.height / 2;
+      const dx = otherX - centerX;
+      const dy = otherY - centerY;
+      port = Math.abs(dx) >= Math.abs(dy) ? dx >= 0 ? "right" : "left" : dy >= 0 ? "bottom" : "top";
+    }
+    if (port === "left") return { x: node.position.x, y: centerY };
+    if (port === "right") return { x: node.position.x + node.size.width, y: centerY };
+    if (port === "top") return { x: centerX, y: node.position.y };
+    return { x: centerX, y: node.position.y + node.size.height };
+  }
+  function segmentIntersectsBox(a, b, node, clearance = 0) {
+    const left = node.position.x - clearance;
+    const right = node.position.x + node.size.width + clearance;
+    const top = node.position.y - clearance;
+    const bottom = node.position.y + node.size.height + clearance;
+    if (a.x === b.x) {
+      return a.x > left && a.x < right && Math.max(a.y, b.y) > top && Math.min(a.y, b.y) < bottom;
+    }
+    if (a.y === b.y) {
+      return a.y > top && a.y < bottom && Math.max(a.x, b.x) > left && Math.min(a.x, b.x) < right;
+    }
+    return false;
+  }
+  function pathIntersectsNode(points, node, clearance = 0) {
+    for (let index = 1; index < points.length; index += 1) {
+      if (segmentIntersectsBox(points[index - 1], points[index], node, clearance)) return true;
+    }
+    return false;
+  }
+  function compact(points) {
+    return points.filter((point, index) => {
+      if (index === 0) return true;
+      const previous = points[index - 1];
+      return point.x !== previous.x || point.y !== previous.y;
+    });
+  }
+  function routeEdge(edge, nodes, clearance = DEFAULT_CLEARANCE) {
+    const source = nodes.find((node) => node.id === edge.from);
+    const target = nodes.find((node) => node.id === edge.to);
+    if (!source) throw new Error(`edge "${edge.id}" has missing source node "${edge.from}"`);
+    if (!target) throw new Error(`edge "${edge.id}" has missing target node "${edge.to}"`);
+    const start = nodePort(source, edge.fromPort, target);
+    const end = nodePort(target, edge.toPort, source);
+    const unrelated = nodes.filter((node) => node.id !== source.id && node.id !== target.id);
+    const direct = start.y === end.y ? [start, end] : [start, { x: (start.x + end.x) / 2, y: start.y }, { x: (start.x + end.x) / 2, y: end.y }, end];
+    const blocked = unrelated.some((node) => pathIntersectsNode(direct, node, clearance));
+    if (!blocked) return { ...edge, points: compact(direct) };
+    const top = Math.min(start.y, end.y, ...unrelated.map((node) => node.position.y)) - clearance;
+    const startOffset = start.x <= end.x ? start.x + clearance : start.x - clearance;
+    const endOffset = start.x <= end.x ? end.x - clearance : end.x + clearance;
+    return {
+      ...edge,
+      points: compact([
+        start,
+        { x: startOffset, y: start.y },
+        { x: startOffset, y: top },
+        { x: endOffset, y: top },
+        { x: endOffset, y: end.y },
+        end
+      ])
+    };
+  }
+
+  // src/export/export-json.js
+  function exportJsonString(graph) {
+    return `${JSON.stringify(normalizeGraph(graph), null, 2)}
+`;
+  }
+  function importJsonString(text) {
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch (error) {
+      throw new Error(`\u65E0\u6CD5\u89E3\u6790\u6D41\u7A0B\u56FE JSON\uFF1A${error.message}`);
+    }
+    return normalizeGraph(parsed);
+  }
+
+  // src/export/export-svg.js
+  var PALETTES = {
+    sketch: { background: "#fffdf8", node: "#ffffff", text: "#161616", muted: "#4b5563", border: "#1687d9", edge: "#334155", feedback: "#2b9f88", group: "#eaf5ff" },
+    mono: { background: "#fafafa", node: "#ffffff", text: "#151515", muted: "#4e4e4e", border: "#151515", edge: "#151515", feedback: "#555555", group: "#f4f4f4" },
+    glass: { background: "#101826", node: "#233148", text: "#f5fbff", muted: "#d5e0ec", border: "#9be8ff", edge: "#d8eeff", feedback: "#89f6d7", group: "#18243a" },
+    formal: { background: "#eef3f8", node: "#ffffff", text: "#18202b", muted: "#667085", border: "#2e90fa", edge: "#1f5eff", feedback: "#078a50", group: "#e2ebf5" },
+    blueprint: { background: "#071b35", node: "#0b294b", text: "#e8fbff", muted: "#9be9f9", border: "#66e2ff", edge: "#66e2ff", feedback: "#7df7d8", group: "#092542" },
+    neon: { background: "#080b16", node: "#12182a", text: "#ecfeff", muted: "#baf5ff", border: "#00ffcc", edge: "#ff2bd6", feedback: "#00ffcc", group: "#10162b" },
+    editorial: { background: "#f3eee2", node: "#fffaf0", text: "#181512", muted: "#655b51", border: "#1d1712", edge: "#1d1712", feedback: "#c63e23", group: "#e7ddce" },
+    pastel: { background: "#f4edf5", node: "#fffdfd", text: "#253042", muted: "#5d697b", border: "#667eea", edge: "#5b6fd8", feedback: "#247d78", group: "#ebe8f8" },
+    brutal: { background: "#ffef3d", node: "#ffffff", text: "#0b0b0b", muted: "#101010", border: "#0b0b0b", edge: "#0b0b0b", feedback: "#b00020", group: "#ffe31a" },
+    dark: { background: "#202020", node: "#2b2b2b", text: "#f6f3ec", muted: "#d2ccc3", border: "#d4a574", edge: "#d4a574", feedback: "#8fb8ff", group: "#272727" }
+  };
+  function escapeXml(value) {
+    return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+  }
+  function wrapText(text, maxChars = 18) {
+    const lines = [];
+    for (const manualLine of String(text || "").split("\n")) {
+      if (!manualLine) {
+        lines.push("");
+        continue;
+      }
+      let remainder = manualLine;
+      while (remainder.length > maxChars) {
+        lines.push(remainder.slice(0, maxChars));
+        remainder = remainder.slice(maxChars);
+      }
+      lines.push(remainder);
+    }
+    return lines;
+  }
+  function textBlock(text, x, y, options = {}) {
+    const { size = 18, weight = 400, color = "#111", maxChars = 18, lineHeight = 1.35, anchor = "middle" } = options;
+    const lines = wrapText(text, maxChars);
+    return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" font-weight="${weight}" fill="${color}">${lines.map((line, index) => `<tspan x="${x}" dy="${index === 0 ? 0 : size * lineHeight}">${escapeXml(line)}</tspan>`).join("")}</text>`;
+  }
+  function pathData(points) {
+    return points.map((point, index) => `${index === 0 ? "M" : "L"}${point.x},${point.y}`).join(" ");
+  }
+  function graphToSvg(input, { scale = 1, padding = 40 } = {}) {
+    const normalized = normalizeGraph(input);
+    const graph = normalized.nodes.every((node) => node.position.x === 0 && node.position.y === 0) ? layoutGraph(normalized) : normalized;
+    const colors = PALETTES[graph.theme] || PALETTES.sketch;
+    const minX = Math.min(0, ...graph.nodes.map((node) => node.position.x), ...graph.groups.map((group) => group.bounds?.x ?? 0));
+    const minY = Math.min(0, ...graph.nodes.map((node) => node.position.y), ...graph.groups.map((group) => group.bounds?.y ?? 0));
+    const maxX = Math.max(...graph.nodes.map((node) => node.position.x + node.size.width), ...graph.groups.map((group) => (group.bounds?.x ?? 0) + (group.bounds?.width ?? 0)));
+    const maxY = Math.max(...graph.nodes.map((node) => node.position.y + node.size.height), ...graph.groups.map((group) => (group.bounds?.y ?? 0) + (group.bounds?.height ?? 0)));
+    const width = Math.ceil((maxX - minX + padding * 2) * scale);
+    const height = Math.ceil((maxY - minY + padding * 2) * scale);
+    const offsetX = padding - minX;
+    const offsetY = padding - minY;
+    const translate = `translate(${offsetX} ${offsetY})`;
+    const groups = graph.groups.filter((group) => group.bounds).map((group) => {
+      const bounds = group.bounds;
+      return `<g data-group-id="${escapeXml(group.id)}"><rect x="${bounds.x}" y="${bounds.y}" width="${bounds.width}" height="${bounds.height}" rx="8" class="group"/>${textBlock(group.title, bounds.x + 18, bounds.y + 28, { size: 16, weight: 700, color: colors.text, anchor: "start" })}</g>`;
+    }).join("");
+    const edges = graph.edges.map((edge) => {
+      const routed = routeEdge(edge, graph.nodes);
+      const className = edge.kind === "feedback" || edge.kind === "secondary" ? "edge feedback" : "edge";
+      const middle = routed.points[Math.floor(routed.points.length / 2)];
+      return `<g data-edge-id="${escapeXml(edge.id)}"><path d="${pathData(routed.points)}" class="${className}" marker-end="url(#arrow)"/>${edge.label ? textBlock(edge.label, middle.x, middle.y - 8, { size: 14, weight: 700, color: colors.text, maxChars: 16 }) : ""}</g>`;
+    }).join("");
+    const nodes = graph.nodes.map((node) => {
+      const { x, y } = node.position;
+      const { width: nodeWidth, height: nodeHeight } = node.size;
+      const shape = node.type === "decision" ? `<polygon points="${x + nodeWidth / 2},${y} ${x + nodeWidth},${y + nodeHeight / 2} ${x + nodeWidth / 2},${y + nodeHeight} ${x},${y + nodeHeight / 2}" class="node-shape"/>` : `<rect x="${x}" y="${y}" width="${nodeWidth}" height="${nodeHeight}" rx="${node.type === "start" || node.type === "end" ? nodeHeight / 2 : 8}" class="node-shape"/>`;
+      const centerX = x + nodeWidth / 2;
+      const titleY = y + Math.max(32, nodeHeight / 2 - (node.description ? 10 : 0));
+      return `<g data-node-id="${escapeXml(node.id)}">${shape}${textBlock(node.title, centerX, titleY, { size: 20, weight: 700, color: colors.text, maxChars: node.type === "decision" ? 10 : 18 })}${node.description ? textBlock(node.description, centerX, titleY + 30, { size: 15, color: colors.muted, maxChars: node.type === "decision" ? 11 : 20 }) : ""}</g>`;
+    }).join("");
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width / scale} ${height / scale}"><style>.background{fill:${colors.background}}.group{fill:${colors.group};stroke:${colors.border};stroke-width:1.5;stroke-dasharray:7 6}.node-shape{fill:${colors.node};stroke:${colors.border};stroke-width:2}.edge{fill:none;stroke:${colors.edge};stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}.feedback{stroke:${colors.feedback};stroke-dasharray:8 7}text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}</style><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="${colors.edge}"/></marker></defs><rect width="100%" height="100%" class="background"/><g transform="${translate}">${groups}${edges}${nodes}</g></svg>`;
+  }
+  function svgDimensions(svg) {
+    const width = Number(svg.match(/\bwidth="([\d.]+)"/)?.[1]);
+    const height = Number(svg.match(/\bheight="([\d.]+)"/)?.[1]);
+    if (!width || !height) throw new Error("SVG dimensions are missing");
+    return { width, height };
+  }
+
+  // src/export/export-png.js
+  async function graphToPngBlob(graph, { pixelRatio = 2, padding = 40 } = {}) {
+    const svg = graphToSvg(graph, { scale: 1, padding });
+    const { width, height } = svgDimensions(svg);
+    const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    try {
+      const image = new Image();
+      await new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = () => reject(new Error("SVG image could not be rendered for PNG export"));
+        image.src = url;
+      });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(width * pixelRatio);
+      canvas.height = Math.ceil(height * pixelRatio);
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Canvas 2D context is unavailable");
+      context.scale(pixelRatio, pixelRatio);
+      context.drawImage(image, 0, 0, width, height);
+      return await new Promise((resolve, reject) => {
+        canvas.toBlob((png) => png ? resolve(png) : reject(new Error("PNG encoding failed")), "image/png");
+      });
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  // src/core/editor-runtime.js
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var LEGACY_KEYS = {
+    sketch: ["agent-runtime-context-editable-v4"],
+    mono: ["agent-flow-mono-editable-v1"],
+    glass: ["agent-flow-glass-editable-v1"],
+    formal: ["selected-flow-formal-editable-v1"],
+    blueprint: ["simple-flow-blueprint-editable-v1"],
+    neon: ["simple-flow-neon-editable-v1"],
+    editorial: ["simple-flow-editorial-editable-v1"],
+    pastel: ["simple-flow-pastel-editable-v1"],
+    brutal: ["simple-flow-brutal-editable-v1"],
+    dark: ["simple-flow-dark-editable-v1"]
+  };
+  function readInitialGraph() {
+    const element = document.querySelector("#graph-data");
+    if (!element) throw new Error("Missing embedded graph data");
+    const parsed = JSON.parse(element.textContent);
+    const chartId = new URLSearchParams(location.search).get("chartId");
+    if (chartId) parsed.chartId = sanitizeText(chartId);
+    if (parsed.nodes.every((node) => node.position?.x === 0 && node.position?.y === 0)) {
+      return layoutGraph(parsed);
+    }
+    return normalizeGraph(parsed);
+  }
+  function pathData2(points) {
+    return points.map((point, index) => `${index === 0 ? "M" : "L"}${point.x},${point.y}`).join(" ");
+  }
+  function downloadBlob(blob, filename) {
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.href = url;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1e3);
+  }
+  function safeFilename(value) {
+    return sanitizeText(value || "flowchart").replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^-+|-+$/g, "") || "flowchart";
+  }
+  function nextId(prefix, collection) {
+    const used = new Set(collection.map((item) => item.id));
+    let index = collection.length + 1;
+    while (used.has(`${prefix}-${index}`)) index += 1;
+    return `${prefix}-${index}`;
+  }
+  function createEditor() {
+    const viewport = document.querySelector(".workspace-viewport");
+    const stage = document.querySelector(".canvas-stage");
+    const canvas = document.querySelector("#canvas");
+    const nodeLayer = document.querySelector(".node-layer");
+    const groupLayer = document.querySelector(".group-layer");
+    const edgeLayer = document.querySelector(".edge-layer");
+    const toast = document.querySelector(".status-toast");
+    const fileInput = document.querySelector(".json-file-input");
+    const zoomOutput = document.querySelector(".zoom-value");
+    const defaults = readInitialGraph();
+    let graph;
+    let selectedNodeId = null;
+    let selectedEdgeId = null;
+    let zoom = 1;
+    let toastTimer = null;
+    let drag = null;
+    let resize = null;
+    let pan = null;
+    const manager = createStateManager({
+      storage: localStorage,
+      initialGraph: defaults,
+      legacyKeys: LEGACY_KEYS[defaults.theme] || []
+    });
+    graph = manager.getState();
+    function showStatus(message) {
+      toast.textContent = message;
+      toast.classList.add("visible");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("visible"), 1800);
+    }
+    function measuredNodes() {
+      return graph.nodes.map((node) => {
+        const element = document.getElementById(node.id);
+        return element ? {
+          ...node,
+          size: { width: element.offsetWidth, height: element.offsetHeight }
+        } : node;
+      });
+    }
+    function renderEdges() {
+      edgeLayer.replaceChildren();
+      edgeLayer.setAttribute("viewBox", `0 0 ${graph.canvas.width} ${graph.canvas.height}`);
+      edgeLayer.setAttribute("width", graph.canvas.width);
+      edgeLayer.setAttribute("height", graph.canvas.height);
+      const defs = document.createElementNS(SVG_NS, "defs");
+      const marker = document.createElementNS(SVG_NS, "marker");
+      marker.setAttribute("id", "arrow-head");
+      marker.setAttribute("viewBox", "0 0 10 10");
+      marker.setAttribute("refX", "9");
+      marker.setAttribute("refY", "5");
+      marker.setAttribute("markerWidth", "7");
+      marker.setAttribute("markerHeight", "7");
+      marker.setAttribute("orient", "auto-start-reverse");
+      const arrow = document.createElementNS(SVG_NS, "path");
+      arrow.setAttribute("d", "M0 0 L10 5 L0 10 z");
+      arrow.setAttribute("class", "arrow-head");
+      marker.append(arrow);
+      defs.append(marker);
+      edgeLayer.append(defs);
+      const nodes = measuredNodes();
+      for (const edge of graph.edges) {
+        let routed;
+        try {
+          routed = routeEdge(edge, nodes);
+        } catch (error) {
+          showStatus(error.message);
+          continue;
+        }
+        const path = document.createElementNS(SVG_NS, "path");
+        path.setAttribute("d", pathData2(routed.points));
+        path.setAttribute("data-edge-id", edge.id);
+        path.setAttribute("marker-end", "url(#arrow-head)");
+        path.setAttribute("class", `edge edge-${edge.kind}${edge.id === selectedEdgeId ? " selected" : ""}`);
+        if (edge.kind === "feedback" || edge.kind === "secondary") path.setAttribute("stroke-dasharray", "9 8");
+        edgeLayer.append(path);
+        if (edge.label) {
+          const point = routed.points[Math.floor(routed.points.length / 2)];
+          const label = document.createElementNS(SVG_NS, "text");
+          label.setAttribute("x", point.x);
+          label.setAttribute("y", point.y - 9);
+          label.setAttribute("class", "edge-label");
+          label.setAttribute("data-edge-label-id", edge.id);
+          label.textContent = edge.label;
+          edgeLayer.append(label);
+        }
+      }
+    }
+    function renderGroups() {
+      groupLayer.replaceChildren();
+      for (const group of graph.groups) {
+        if (!group.bounds) continue;
+        const element = document.createElement("section");
+        element.className = "flow-group";
+        element.dataset.groupId = group.id;
+        element.textContent = group.title;
+        Object.assign(element.style, {
+          left: `${group.bounds.x}px`,
+          top: `${group.bounds.y}px`,
+          width: `${group.bounds.width}px`,
+          height: `${group.bounds.height}px`
+        });
+        groupLayer.append(element);
+      }
+    }
+    function renderNodes() {
+      nodeLayer.replaceChildren();
+      for (const node of graph.nodes) {
+        const element = document.createElement("article");
+        element.className = `node${node.id === selectedNodeId ? " selected" : ""}`;
+        element.id = node.id;
+        element.dataset.nodeId = node.id;
+        element.dataset.type = node.type;
+        element.tabIndex = 0;
+        element.setAttribute("aria-label", `${node.title || "\u672A\u547D\u540D\u8282\u70B9"}\uFF0C\u53EF\u62D6\u52A8\u548C\u7F16\u8F91`);
+        Object.assign(element.style, {
+          left: `${node.position.x}px`,
+          top: `${node.position.y}px`,
+          width: `${node.size.width}px`,
+          minHeight: `${node.size.height}px`
+        });
+        const title = document.createElement("h2");
+        title.className = "node-title";
+        title.contentEditable = "true";
+        title.setAttribute("role", "textbox");
+        title.setAttribute("aria-label", `${node.id} \u8282\u70B9\u6807\u9898`);
+        title.setAttribute("aria-multiline", "true");
+        title.textContent = node.title;
+        const description = document.createElement("p");
+        description.className = "node-description";
+        description.contentEditable = "true";
+        description.setAttribute("role", "textbox");
+        description.setAttribute("aria-label", `${node.id} \u8282\u70B9\u8BF4\u660E`);
+        description.setAttribute("aria-multiline", "true");
+        description.textContent = node.description;
+        const handle = document.createElement("button");
+        handle.type = "button";
+        handle.className = "resize-handle";
+        handle.setAttribute("aria-label", `\u8C03\u6574 ${node.title || node.id} \u8282\u70B9\u5927\u5C0F`);
+        element.append(title, description, handle);
+        nodeLayer.append(element);
+      }
+    }
+    function updateStage() {
+      canvas.style.width = `${graph.canvas.width}px`;
+      canvas.style.height = `${graph.canvas.height}px`;
+      stage.style.width = `${Math.max(viewport.clientWidth, graph.canvas.width * zoom)}px`;
+      stage.style.height = `${Math.max(viewport.clientHeight, graph.canvas.height * zoom)}px`;
+      document.documentElement.style.setProperty("--zoom", String(zoom));
+      zoomOutput.textContent = `${Math.round(zoom * 100)}%`;
+    }
+    function updateHistoryButtons() {
+      document.querySelector('[data-action="undo"]').disabled = !manager.canUndo();
+      document.querySelector('[data-action="redo"]').disabled = !manager.canRedo();
+    }
+    function render({ preserveScroll = true } = {}) {
+      const previous = { left: viewport.scrollLeft, top: viewport.scrollTop };
+      updateStage();
+      renderGroups();
+      renderNodes();
+      renderEdges();
+      updateHistoryButtons();
+      if (preserveScroll) {
+        viewport.scrollLeft = previous.left;
+        viewport.scrollTop = previous.top;
+      }
+    }
+    function commit(next, reason, message = "") {
+      graph = manager.commit(next, reason);
+      render();
+      if (message) showStatus(message);
+      return structuredClone(graph);
+    }
+    function nodeFromTarget(target) {
+      const element = target.closest?.(".node");
+      return element ? graph.nodes.find((node) => node.id === element.dataset.nodeId) : null;
+    }
+    function setZoom(nextZoom, anchor = null) {
+      const oldZoom = zoom;
+      zoom = Math.min(2, Math.max(graph.canvas.minScale, Number(nextZoom.toFixed(2))));
+      updateStage();
+      if (anchor) {
+        const graphX = (viewport.scrollLeft + anchor.x) / oldZoom;
+        const graphY = (viewport.scrollTop + anchor.y) / oldZoom;
+        viewport.scrollLeft = graphX * zoom - anchor.x;
+        viewport.scrollTop = graphY * zoom - anchor.y;
+      }
+    }
+    function fitView() {
+      const availableWidth = Math.max(1, viewport.clientWidth - 32);
+      const availableHeight = Math.max(1, viewport.clientHeight - 32);
+      setZoom(Math.min(1, Math.max(graph.canvas.minScale, Math.min(availableWidth / graph.canvas.width, availableHeight / graph.canvas.height))));
+      focusStart();
+    }
+    function focusStart() {
+      const start = graph.nodes.find((node) => node.type === "start") || graph.nodes[0];
+      if (!start) return;
+      viewport.scrollLeft = Math.max(0, start.position.x * zoom - 20);
+      viewport.scrollTop = Math.max(0, start.position.y * zoom - 20);
+    }
+    function addNode(partial = {}) {
+      const id = sanitizeText(partial.id || nextId("node", graph.nodes));
+      if (graph.nodes.some((node) => node.id === id)) throw new Error(`\u8282\u70B9 "${id}" \u5DF2\u5B58\u5728`);
+      const next = structuredClone(graph);
+      next.nodes.push({
+        id,
+        type: partial.type || "process",
+        title: sanitizeText(partial.title || "\u65B0\u589E\u8282\u70B9"),
+        description: sanitizeText(partial.description || ""),
+        position: partial.position || {
+          x: Math.round((viewport.scrollLeft + 100) / zoom),
+          y: Math.round((viewport.scrollTop + 100) / zoom)
+        },
+        size: partial.size || { width: 220, height: 96 },
+        groupId: partial.groupId ?? null,
+        style: partial.style || {}
+      });
+      selectedNodeId = id;
+      selectedEdgeId = null;
+      return commit(next, "add-node", "\u5DF2\u65B0\u589E\u8282\u70B9");
+    }
+    function removeNode(id = selectedNodeId) {
+      if (!id || !graph.nodes.some((node) => node.id === id)) return false;
+      const next = structuredClone(graph);
+      next.nodes = next.nodes.filter((node) => node.id !== id);
+      next.edges = next.edges.filter((edge) => edge.from !== id && edge.to !== id);
+      selectedNodeId = null;
+      return commit(next, "remove-node", "\u5DF2\u5220\u9664\u8282\u70B9");
+    }
+    function addEdge(partial) {
+      const next = structuredClone(graph);
+      const edge = {
+        id: sanitizeText(partial?.id || nextId("edge", graph.edges)),
+        from: sanitizeText(partial?.from),
+        to: sanitizeText(partial?.to),
+        fromPort: partial?.fromPort || "auto",
+        toPort: partial?.toPort || "auto",
+        label: sanitizeText(partial?.label || ""),
+        kind: partial?.kind || "primary",
+        routing: partial?.routing || "orthogonal"
+      };
+      next.edges.push(edge);
+      selectedEdgeId = edge.id;
+      selectedNodeId = null;
+      return commit(next, "add-edge", "\u5DF2\u65B0\u589E\u8FDE\u7EBF");
+    }
+    function removeEdge(id = selectedEdgeId) {
+      if (!id || !graph.edges.some((edge) => edge.id === id)) return false;
+      const next = structuredClone(graph);
+      next.edges = next.edges.filter((edge) => edge.id !== id);
+      selectedEdgeId = null;
+      return commit(next, "remove-edge", "\u5DF2\u5220\u9664\u8FDE\u7EBF");
+    }
+    function relinkEdge(id, changes) {
+      const next = structuredClone(graph);
+      const edge = next.edges.find((item) => item.id === id);
+      if (!edge) throw new Error(`\u8FDE\u7EBF "${id}" \u4E0D\u5B58\u5728`);
+      Object.assign(edge, changes);
+      return commit(next, "relink-edge", "\u5DF2\u66F4\u65B0\u8FDE\u7EBF");
+    }
+    function setEdgeLabel(id, label) {
+      return relinkEdge(id, { label: sanitizeText(label) });
+    }
+    function importGraph(input) {
+      const imported = typeof input === "string" ? importJsonString(input) : normalizeGraph(input);
+      imported.chartId = graph.chartId;
+      selectedNodeId = null;
+      selectedEdgeId = null;
+      return commit(imported, "import", "\u5DF2\u5BFC\u5165\u6D41\u7A0B\u56FE");
+    }
+    function save() {
+      graph = manager.commit(graph, "save");
+      updateHistoryButtons();
+      showStatus("\u5DF2\u4FDD\u5B58");
+    }
     async function exportPng() {
-      save(); renderEdges(); const clone = canvas.cloneNode(true); clone.style.transform = "none"; clone.style.position = "relative"; clone.style.left = "0"; clone.style.top = "0"; inlineStyles(canvas, clone);
-      const foreign = `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1056" viewBox="0 0 1920 1056"><foreignObject width="1920" height="1056"><div xmlns="http://www.w3.org/1999/xhtml">${clone.outerHTML}</div></foreignObject></svg>`;
-      const svgBlob = new Blob([foreign], { type: "image/svg+xml;charset=utf-8" }); const url = URL.createObjectURL(svgBlob); const img = new Image(); await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; img.src = url; });
-      const canvasEl = document.createElement("canvas"); canvasEl.width = 1920; canvasEl.height = 1056; const ctx = canvasEl.getContext("2d"); const bg = getComputedStyle(document.documentElement).getPropertyValue("--page").trim() || "#ffffff"; ctx.fillStyle = bg.startsWith("#") ? bg : "#ffffff"; ctx.fillRect(0, 0, canvasEl.width, canvasEl.height); ctx.drawImage(img, 0, 0); URL.revokeObjectURL(url); const a = document.createElement("a"); a.href = canvasEl.toDataURL("image/png"); a.download = DOWNLOAD_NAME; a.click();
+      showStatus("\u6B63\u5728\u751F\u6210 PNG\u2026");
+      const blob = await graphToPngBlob(graph, { pixelRatio: 2, padding: 40 });
+      downloadBlob(blob, `${safeFilename(graph.chartId)}.png`);
+      showStatus("PNG \u5DF2\u5BFC\u51FA");
     }
-    document.querySelectorAll(".node").forEach(makeDraggable);
-    document.querySelectorAll("[contenteditable='true']").forEach(el => { el.addEventListener("input", renderEdges); el.addEventListener("blur", save); });
-    document.getElementById("saveBtn").addEventListener("click", save);
-    document.getElementById("resetBtn").addEventListener("click", () => { localStorage.removeItem(STORAGE_KEY); location.reload(); });
-    document.getElementById("exportBtn").addEventListener("click", async () => { const text = JSON.stringify(collectState(), null, 2); await navigator.clipboard.writeText(text); alert("已复制 JSON 到剪贴板"); });
-    document.getElementById("exportPngBtn").addEventListener("click", () => { exportPng().catch(error => { console.error(error); alert("导出 PNG 失败，请先保存后刷新页面再试。"); }); });
-    applyState(JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"));
-    window.addEventListener("resize", scaleCanvas);
-    scaleCanvas();
-    renderEdges();
-  </script>
+    function exportJson() {
+      downloadBlob(new Blob([exportJsonString(graph)], { type: "application/json;charset=utf-8" }), `${safeFilename(graph.chartId)}.json`);
+      showStatus("JSON \u5DF2\u5BFC\u51FA");
+    }
+    function exportSvg() {
+      downloadBlob(new Blob([graphToSvg(graph)], { type: "image/svg+xml;charset=utf-8" }), `${safeFilename(graph.chartId)}.svg`);
+      showStatus("SVG \u5DF2\u5BFC\u51FA");
+    }
+    nodeLayer.addEventListener("click", (event) => {
+      const node = nodeFromTarget(event.target);
+      if (!node) return;
+      selectedNodeId = node.id;
+      selectedEdgeId = null;
+      render();
+    });
+    nodeLayer.addEventListener("input", (event) => {
+      const node = nodeFromTarget(event.target);
+      if (!node) return;
+      if (event.target.matches(".node-title")) node.title = sanitizeText(event.target.textContent);
+      if (event.target.matches(".node-description")) node.description = sanitizeText(event.target.textContent);
+      renderEdges();
+    });
+    nodeLayer.addEventListener("focusout", (event) => {
+      if (!event.target.matches(".node-title, .node-description")) return;
+      const nodeElement = event.target.closest(".node");
+      const next = structuredClone(graph);
+      const node = next.nodes.find((item) => item.id === nodeElement.dataset.nodeId);
+      node.title = sanitizeText(nodeElement.querySelector(".node-title").textContent);
+      node.description = sanitizeText(nodeElement.querySelector(".node-description").textContent);
+      node.size.height = Math.max(node.size.height, Math.ceil(nodeElement.offsetHeight));
+      commit(next, "text-edit");
+    }, true);
+    nodeLayer.addEventListener("paste", (event) => {
+      if (!event.target.matches('[contenteditable="true"]')) return;
+      event.preventDefault();
+      const plainText = event.clipboardData.getData("text/plain");
+      document.execCommand("insertText", false, plainText);
+    });
+    nodeLayer.addEventListener("pointerdown", (event) => {
+      const nodeElement = event.target.closest(".node");
+      if (!nodeElement) return;
+      const node = graph.nodes.find((item) => item.id === nodeElement.dataset.nodeId);
+      if (event.target.closest('[contenteditable="true"]')) return;
+      if (event.target.closest(".resize-handle")) {
+        resize = { pointerId: event.pointerId, element: nodeElement, nodeId: node.id, x: event.clientX, y: event.clientY, width: nodeElement.offsetWidth, height: nodeElement.offsetHeight };
+        nodeElement.setPointerCapture(event.pointerId);
+        event.stopPropagation();
+        return;
+      }
+      drag = { pointerId: event.pointerId, element: nodeElement, nodeId: node.id, x: event.clientX, y: event.clientY, left: node.position.x, top: node.position.y };
+      nodeElement.classList.add("dragging");
+      nodeElement.setPointerCapture(event.pointerId);
+      event.stopPropagation();
+    });
+    nodeLayer.addEventListener("pointermove", (event) => {
+      if (drag?.pointerId === event.pointerId) {
+        const left = Math.max(0, drag.left + (event.clientX - drag.x) / zoom);
+        const top = Math.max(0, drag.top + (event.clientY - drag.y) / zoom);
+        drag.element.style.left = `${left}px`;
+        drag.element.style.top = `${top}px`;
+        const node = graph.nodes.find((item) => item.id === drag.nodeId);
+        node.position = { x: left, y: top };
+        renderEdges();
+      }
+      if (resize?.pointerId === event.pointerId) {
+        const width = Math.max(160, resize.width + (event.clientX - resize.x) / zoom);
+        const height = Math.max(72, resize.height + (event.clientY - resize.y) / zoom);
+        resize.element.style.width = `${width}px`;
+        resize.element.style.minHeight = `${height}px`;
+        const node = graph.nodes.find((item) => item.id === resize.nodeId);
+        node.size = { width, height };
+        renderEdges();
+      }
+    });
+    nodeLayer.addEventListener("pointerup", (event) => {
+      if (drag?.pointerId === event.pointerId) {
+        drag.element.classList.remove("dragging");
+        drag = null;
+        commit(graph, "drag", "\u4F4D\u7F6E\u5DF2\u81EA\u52A8\u4FDD\u5B58");
+      }
+      if (resize?.pointerId === event.pointerId) {
+        resize = null;
+        commit(graph, "resize", "\u5C3A\u5BF8\u5DF2\u81EA\u52A8\u4FDD\u5B58");
+      }
+    });
+    edgeLayer.addEventListener("click", (event) => {
+      const id = event.target.dataset.edgeId || event.target.dataset.edgeLabelId;
+      if (!id) return;
+      selectedEdgeId = id;
+      selectedNodeId = null;
+      render();
+    });
+    edgeLayer.addEventListener("dblclick", (event) => {
+      const id = event.target.dataset.edgeId || event.target.dataset.edgeLabelId;
+      if (!id) return;
+      const edge = graph.edges.find((item) => item.id === id);
+      const label = prompt("\u8FDE\u7EBF\u6807\u7B7E", edge.label);
+      if (label != null) setEdgeLabel(id, label);
+    });
+    viewport.addEventListener("pointerdown", (event) => {
+      if (event.target.closest(".node") || event.target.closest(".edge, .edge-label")) return;
+      pan = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, left: viewport.scrollLeft, top: viewport.scrollTop };
+      viewport.classList.add("panning");
+      viewport.setPointerCapture(event.pointerId);
+    });
+    viewport.addEventListener("pointermove", (event) => {
+      if (pan?.pointerId !== event.pointerId) return;
+      viewport.scrollLeft = pan.left - (event.clientX - pan.x);
+      viewport.scrollTop = pan.top - (event.clientY - pan.y);
+    });
+    viewport.addEventListener("pointerup", (event) => {
+      if (pan?.pointerId !== event.pointerId) return;
+      pan = null;
+      viewport.classList.remove("panning");
+    });
+    viewport.addEventListener("wheel", (event) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      setZoom(zoom + (event.deltaY < 0 ? 0.1 : -0.1), { x: event.clientX, y: event.clientY });
+    }, { passive: false });
+    document.querySelector(".toolbar").addEventListener("click", async (event) => {
+      const action = event.target.closest("button")?.dataset.action;
+      if (!action) return;
+      try {
+        if (action === "add-node") addNode();
+        if (action === "delete-node") removeNode();
+        if (action === "add-edge") {
+          const from = prompt("\u8D77\u70B9\u8282\u70B9 ID", selectedNodeId || graph.nodes[0]?.id || "");
+          if (from == null) return;
+          const to = prompt("\u7EC8\u70B9\u8282\u70B9 ID", graph.nodes.find((node) => node.id !== from)?.id || "");
+          if (to == null) return;
+          const label = prompt("\u8FDE\u7EBF\u6807\u7B7E\uFF08\u53EF\u4E3A\u7A7A\uFF09", "") ?? "";
+          addEdge({ from, to, label });
+        }
+        if (action === "delete-edge") removeEdge();
+        if (action === "undo") {
+          graph = manager.undo();
+          render();
+          showStatus("\u5DF2\u64A4\u9500");
+        }
+        if (action === "redo") {
+          graph = manager.redo();
+          render();
+          showStatus("\u5DF2\u91CD\u505A");
+        }
+        if (action === "save") save();
+        if (action === "reset" && manager.reset(() => confirm("\u786E\u5B9A\u91CD\u7F6E\u4E3A\u521D\u59CB\u6D41\u7A0B\u56FE\u5417\uFF1F\u6B64\u64CD\u4F5C\u53EF\u901A\u8FC7\u64A4\u9500\u524D\u7684\u5BFC\u51FA\u6587\u4EF6\u6062\u590D\u3002"))) {
+          graph = manager.getState();
+          selectedNodeId = null;
+          selectedEdgeId = null;
+          render();
+          showStatus("\u5DF2\u91CD\u7F6E");
+        }
+        if (action === "zoom-out") setZoom(zoom - 0.1, { x: viewport.clientWidth / 2, y: viewport.clientHeight / 2 });
+        if (action === "zoom-in") setZoom(zoom + 0.1, { x: viewport.clientWidth / 2, y: viewport.clientHeight / 2 });
+        if (action === "zoom-100") setZoom(1);
+        if (action === "zoom-fit") fitView();
+        if (action === "import-json") fileInput.click();
+        if (action === "export-json") exportJson();
+        if (action === "export-svg") exportSvg();
+        if (action === "export-png") await exportPng();
+      } catch (error) {
+        console.error(error);
+        showStatus(`\u64CD\u4F5C\u5931\u8D25\uFF1A${error.message}`);
+      }
+    });
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      try {
+        importGraph(await file.text());
+      } catch (error) {
+        showStatus(error.message);
+      } finally {
+        fileInput.value = "";
+      }
+    });
+    document.addEventListener("keydown", (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
+        event.preventDefault();
+        graph = event.shiftKey ? manager.redo() : manager.undo();
+        render();
+      }
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "y") {
+        event.preventDefault();
+        graph = manager.redo();
+        render();
+      }
+      if ((event.key === "Delete" || event.key === "Backspace") && document.activeElement === viewport) {
+        if (selectedNodeId) removeNode();
+        else if (selectedEdgeId) removeEdge();
+      }
+    });
+    addEventListener("resize", updateStage);
+    render({ preserveScroll: false });
+    requestAnimationFrame(focusStart);
+    return Object.freeze({
+      getGraph: () => structuredClone(graph),
+      addNode,
+      removeNode,
+      addEdge,
+      removeEdge,
+      relinkEdge,
+      setEdgeLabel,
+      importGraph,
+      exportJson,
+      exportSvg,
+      exportPng,
+      save,
+      undo() {
+        graph = manager.undo();
+        render();
+        return structuredClone(graph);
+      },
+      redo() {
+        graph = manager.redo();
+        render();
+        return structuredClone(graph);
+      },
+      setZoom,
+      fitView,
+      focusStart
+    });
+  }
+  try {
+    window.flowchartEditor = createEditor();
+    window.dispatchEvent(new CustomEvent("flowchart-ready"));
+  } catch (error) {
+    console.error(error);
+    const status = document.querySelector(".status-toast");
+    if (status) {
+      status.textContent = `\u6D41\u7A0B\u56FE\u521D\u59CB\u5316\u5931\u8D25\uFF1A${error.message}`;
+      status.classList.add("visible");
+    }
+  }
+})();
+</script>
 </body>
 </html>

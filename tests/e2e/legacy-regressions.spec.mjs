@@ -69,7 +69,8 @@ test('dragging a node persists without pressing Save', async ({ page }) => {
   const node = page.locator('#input');
   const before = await node.evaluate((element) => ({ left: element.style.left, top: element.style.top }));
   const box = await node.boundingBox();
-  await page.mouse.move(box.x + 4, box.y + box.height - 4);
+  // Use the node's left padding rather than its rounded transparent corner.
+  await page.mouse.move(box.x + 6, box.y + box.height / 2);
   await page.mouse.down();
   await page.mouse.move(box.x + 84, box.y + box.height + 46, { steps: 5 });
   await page.mouse.up();

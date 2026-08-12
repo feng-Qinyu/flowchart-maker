@@ -1,0 +1,2 @@
+:root { --page-bg:#f3eee2; --canvas-bg:#f3eee2; --node-bg:#fffaf0; --text-color:#181512; --muted-color:#655b51; --border-color:#1d1712; --edge-color:#1d1712; --feedback-color:#b93620; --group-bg:#e7ddce; --focus-color:#7b1d10; --node-radius:0; --node-shadow:8px 8px 0 #d8cbb7; }
+.node-title { font-family:Georgia,"Songti SC",serif; }
