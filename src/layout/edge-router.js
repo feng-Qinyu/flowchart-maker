@@ -11,10 +11,17 @@ function nodePort(node, requested, other) {
     const dy = otherY - centerY;
     port = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'right' : 'left') : (dy >= 0 ? 'bottom' : 'top');
   }
-  if (port === 'left') return { x: node.position.x, y: centerY };
-  if (port === 'right') return { x: node.position.x + node.size.width, y: centerY };
-  if (port === 'top') return { x: centerX, y: node.position.y };
-  return { x: centerX, y: node.position.y + node.size.height };
+  if (port === 'left') return { x: node.position.x, y: centerY, port };
+  if (port === 'right') return { x: node.position.x + node.size.width, y: centerY, port };
+  if (port === 'top') return { x: centerX, y: node.position.y, port };
+  return { x: centerX, y: node.position.y + node.size.height, port };
+}
+
+function outsidePort(point, clearance) {
+  if (point.port === 'left') return { x: point.x - clearance, y: point.y };
+  if (point.port === 'right') return { x: point.x + clearance, y: point.y };
+  if (point.port === 'top') return { x: point.x, y: point.y - clearance };
+  return { x: point.x, y: point.y + clearance };
 }
 
 function segmentIntersectsBox(a, b, node, clearance = 0) {
@@ -39,11 +46,31 @@ export function pathIntersectsNode(points, node, clearance = 0) {
 }
 
 function compact(points) {
-  return points.filter((point, index) => {
+  const unique = points.map(({ x, y }) => ({ x, y })).filter((point, index) => {
     if (index === 0) return true;
     const previous = points[index - 1];
     return point.x !== previous.x || point.y !== previous.y;
   });
+  return unique.filter((point, index) => {
+    if (index === 0 || index === unique.length - 1) return true;
+    const before = unique[index - 1];
+    const after = unique[index + 1];
+    return !((before.x === point.x && point.x === after.x) || (before.y === point.y && point.y === after.y));
+  });
+}
+
+function chooseVerticalChannel(origin, corridorY, obstacles, globalLeft, globalRight, clearance) {
+  const candidates = new Set([origin.x, globalLeft, globalRight]);
+  for (const node of obstacles) {
+    candidates.add(node.position.x - clearance);
+    candidates.add(node.position.x + node.size.width + clearance);
+  }
+  return [...candidates]
+    .sort((first, second) => Math.abs(first - origin.x) - Math.abs(second - origin.x))
+    .find((x) => {
+      const points = compact([origin, { x, y: origin.y }, { x, y: corridorY }]);
+      return obstacles.every((node) => !pathIntersectsNode(points, node));
+    }) ?? (Math.abs(origin.x - globalLeft) <= Math.abs(globalRight - origin.x) ? globalLeft : globalRight);
 }
 
 export function routeEdge(edge, nodes, clearance = DEFAULT_CLEARANCE) {
@@ -62,17 +89,44 @@ export function routeEdge(edge, nodes, clearance = DEFAULT_CLEARANCE) {
 
   if (!blocked) return { ...edge, points: compact(direct) };
 
-  const top = Math.min(start.y, end.y, ...unrelated.map((node) => node.position.y)) - clearance;
-  const startOffset = start.x <= end.x ? start.x + clearance : start.x - clearance;
-  const endOffset = start.x <= end.x ? end.x - clearance : end.x + clearance;
+  const startOutside = outsidePort(start, clearance);
+  const endOutside = outsidePort(end, clearance);
+  const useBottomCorridor = start.port === 'bottom' && end.port === 'bottom';
+  const globalLeft = Math.min(source.position.x, target.position.x, ...unrelated.map((node) => node.position.x)) - clearance;
+  const globalRight = Math.max(
+    source.position.x + source.size.width,
+    target.position.x + target.size.width,
+    ...unrelated.map((node) => node.position.x + node.size.width)
+  ) + clearance;
+  const corridorY = useBottomCorridor
+    ? Math.max(startOutside.y, endOutside.y, ...unrelated.map((node) => node.position.y + node.size.height)) + clearance
+    : Math.min(startOutside.y, endOutside.y, ...unrelated.map((node) => node.position.y)) - clearance;
+  const startSide = chooseVerticalChannel(
+    startOutside,
+    corridorY,
+    nodes.filter((node) => node.id !== source.id),
+    globalLeft,
+    globalRight,
+    clearance
+  );
+  const endSide = chooseVerticalChannel(
+    endOutside,
+    corridorY,
+    nodes.filter((node) => node.id !== target.id),
+    globalLeft,
+    globalRight,
+    clearance
+  );
   return {
     ...edge,
     points: compact([
       start,
-      { x: startOffset, y: start.y },
-      { x: startOffset, y: top },
-      { x: endOffset, y: top },
-      { x: endOffset, y: end.y },
+      startOutside,
+      { x: startSide, y: startOutside.y },
+      { x: startSide, y: corridorY },
+      { x: endSide, y: corridorY },
+      { x: endSide, y: endOutside.y },
+      endOutside,
       end
     ])
   };

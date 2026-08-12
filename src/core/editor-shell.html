@@ -13,6 +13,7 @@
         <button type="button" data-action="add-node">新增节点</button>
         <button type="button" data-action="delete-node">删除节点</button>
         <button type="button" data-action="add-edge">新增连线</button>
+        <button type="button" data-action="relink-edge">修改连线</button>
         <button type="button" data-action="delete-edge">删除连线</button>
       </div>
       <div class="toolbar-group" aria-label="历史记录">
@@ -27,12 +28,22 @@
         <button type="button" data-action="zoom-in" aria-label="放大">＋</button>
         <button type="button" data-action="zoom-100">100%</button>
         <button type="button" data-action="zoom-fit">适应窗口</button>
+        <label class="layout-control">布局
+          <select class="layout-select" aria-label="流程图布局方向">
+            <option value="LR">横向分组</option>
+            <option value="TB">纵向泳道</option>
+          </select>
+        </label>
       </div>
       <div class="toolbar-group" aria-label="导入导出">
         <button type="button" data-action="import-json">导入 JSON</button>
         <button type="button" data-action="export-json">导出 JSON</button>
         <button type="button" data-action="export-svg">导出 SVG</button>
         <button type="button" data-action="export-png">导出 PNG</button>
+      </div>
+      <div class="toolbar-group scale-navigation" aria-label="大型流程导航" hidden>
+        <span class="scale-summary"></span>
+        <select class="subflow-select" aria-label="选择总览或子流程"></select>
       </div>
     </div>
     <section class="workspace-viewport" tabindex="0" aria-label="流程图工作区，可滚动和平移">

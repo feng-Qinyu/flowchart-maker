@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { layoutGraph, nodeBoxesOverlap } from '../../src/layout/layout-engine.js';
+import { layoutGraph, nodeBoxesOverlap, resolveCollisions } from '../../src/layout/layout-engine.js';
 
 function graphOfSize(count, direction = 'LR') {
   const nodes = Array.from({ length: count }, (_, index) => ({
@@ -71,4 +71,17 @@ test('splits graphs over 60 nodes into overview subflows', () => {
   assert.equal(result.metadata.overview, true);
   assert.ok(result.metadata.subflows.length >= 2);
   assert.equal(result.metadata.subflows.flatMap((subflow) => subflow.nodeIds).length, 80);
+});
+
+test('repairs a collision after content or manual size changes and expands the canvas', () => {
+  const input = layoutGraph(graphOfSize(8));
+  const first = input.nodes[0];
+  const below = input.nodes.find((node) => node.position.x === first.position.x && node.position.y > first.position.y);
+  first.size.height = below.position.y - first.position.y + 80;
+  assert.equal(nodeBoxesOverlap(first, below, 0), true);
+  const repaired = resolveCollisions(input);
+  const repairedFirst = repaired.nodes.find((node) => node.id === first.id);
+  const repairedBelow = repaired.nodes.find((node) => node.id === below.id);
+  assert.equal(nodeBoxesOverlap(repairedFirst, repairedBelow, 0), false);
+  assert.ok(repaired.canvas.height >= repairedBelow.position.y + repairedBelow.size.height + repaired.canvas.padding);
 });

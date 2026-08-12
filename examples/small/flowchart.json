@@ -1,0 +1,192 @@
+{
+  "schemaVersion": 1,
+  "chartId": "small-acceptance",
+  "title": "small 验收流程",
+  "theme": "formal",
+  "direction": "LR",
+  "canvas": {
+    "width": 960,
+    "height": 640,
+    "padding": 48,
+    "minScale": 0.7
+  },
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "start",
+      "title": "Start 开始",
+      "description": "处理来自上游的业务数据，完成检查、记录和结果反馈。",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-request",
+      "style": {}
+    },
+    {
+      "id": "n2",
+      "type": "process",
+      "title": "业务节点 2",
+      "description": "第 2 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-request",
+      "style": {}
+    },
+    {
+      "id": "n3",
+      "type": "process",
+      "title": "业务节点 3",
+      "description": "第 3 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-request",
+      "style": {}
+    },
+    {
+      "id": "n4",
+      "type": "process",
+      "title": "业务节点 4",
+      "description": "第 4 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-delivery",
+      "style": {}
+    },
+    {
+      "id": "n5",
+      "type": "process",
+      "title": "业务节点 5",
+      "description": "第 5 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-delivery",
+      "style": {}
+    },
+    {
+      "id": "n6",
+      "type": "end",
+      "title": "业务节点 6",
+      "description": "处理来自上游的业务数据，完成检查、记录和结果反馈。",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-delivery",
+      "style": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "n1",
+      "to": "n2",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e2",
+      "from": "n2",
+      "to": "n3",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e3",
+      "from": "n3",
+      "to": "n4",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "检查完成并满足全部业务条件后继续",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e4",
+      "from": "n4",
+      "to": "n5",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e5",
+      "from": "n5",
+      "to": "n6",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "feedback-loop",
+      "from": "n6",
+      "to": "n3",
+      "fromPort": "bottom",
+      "toPort": "bottom",
+      "label": "反馈后重新处理",
+      "kind": "feedback",
+      "routing": "orthogonal"
+    }
+  ],
+  "groups": [
+    {
+      "id": "lane-request",
+      "title": "受理泳道",
+      "type": "swimlane",
+      "style": {}
+    },
+    {
+      "id": "lane-delivery",
+      "title": "交付泳道",
+      "type": "swimlane",
+      "style": {}
+    }
+  ],
+  "metadata": {
+    "createdBy": "flowchart-maker acceptance fixtures",
+    "overview": false,
+    "subflows": []
+  }
+}

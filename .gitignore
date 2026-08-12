@@ -1,5 +1,4 @@
 node_modules/
 playwright-report/
 test-results/
-tests/visual/*-snapshots/
 .DS_Store

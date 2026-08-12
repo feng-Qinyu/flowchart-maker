@@ -14,10 +14,63 @@ export function nodeBoxesOverlap(a, b, gap = 1) {
   );
 }
 
+export function resolveCollisions(input, gap = 40) {
+  const graph = normalizeGraph(input);
+  const nodes = graph.nodes.map((node) => ({ ...node, position: { ...node.position }, size: { ...node.size } }));
+  const ordered = [...nodes].sort((a, b) => a.position.y - b.position.y || a.position.x - b.position.x || a.id.localeCompare(b.id));
+
+  for (let pass = 0; pass < ordered.length * 2; pass += 1) {
+    let changed = false;
+    for (let i = 0; i < ordered.length; i += 1) {
+      for (let j = i + 1; j < ordered.length; j += 1) {
+        const anchor = ordered[i];
+        const moving = ordered[j];
+        if (!nodeBoxesOverlap(anchor, moving, 0)) continue;
+        const roughlySameRow = Math.abs(anchor.position.y - moving.position.y) < Math.min(anchor.size.height, moving.size.height) / 2;
+        if (roughlySameRow) moving.position.x = anchor.position.x + anchor.size.width + gap;
+        else moving.position.y = anchor.position.y + anchor.size.height + gap;
+        changed = true;
+      }
+    }
+    if (!changed) break;
+    ordered.sort((a, b) => a.position.y - b.position.y || a.position.x - b.position.x || a.id.localeCompare(b.id));
+  }
+
+  const groups = graph.groups.map((group) => {
+    const children = nodes.filter((node) => node.groupId === group.id);
+    if (!children.length) return group;
+    const left = Math.min(...children.map((node) => node.position.x)) - GROUP_PADDING;
+    const top = Math.min(...children.map((node) => node.position.y)) - GROUP_PADDING - GROUP_TITLE_HEIGHT;
+    const right = Math.max(...children.map((node) => node.position.x + node.size.width)) + GROUP_PADDING;
+    const bottom = Math.max(...children.map((node) => node.position.y + node.size.height)) + GROUP_PADDING;
+    return { ...group, bounds: { x: left, y: top, width: right - left, height: bottom - top } };
+  });
+  const padding = graph.canvas.padding;
+  const width = Math.max(graph.canvas.width, ...nodes.map((node) => node.position.x + node.size.width + padding));
+  const height = Math.max(graph.canvas.height, ...nodes.map((node) => node.position.y + node.size.height + padding));
+  return { ...graph, nodes, groups, canvas: { ...graph.canvas, width, height } };
+}
+
+function visualUnits(text) {
+  return [...text].reduce((total, character) => total + (/^[\x00-\xff]$/.test(character) ? 0.68 : 1), 0);
+}
+
+function estimatedLines(text, capacity) {
+  if (!text) return 0;
+  return text.split('\n').reduce((total, line) => total + Math.max(1, Math.ceil(visualUnits(line) / capacity)), 0);
+}
+
 function estimatedHeight(node) {
-  const textLength = node.title.length + node.description.length;
-  const lineCount = Math.max(1, Math.ceil(textLength / 18));
-  return Math.max(node.size.height, 62 + lineCount * 26);
+  const decision = node.type === 'decision';
+  const contentWidth = Math.max(80, node.size.width - (decision ? 52 : 40));
+  // CJK glyph advance, editable caret metrics and theme font fallbacks make
+  // browser wrapping slightly wider than a simple font-size division. The
+  // conservative capacity avoids a later row growing into the row below.
+  const titleLines = Math.max(1, estimatedLines(node.title, contentWidth / 27));
+  const descriptionLines = estimatedLines(node.description, contentWidth / 23);
+  const paddingAndBorder = decision ? 72 : 40;
+  const contentHeight = paddingAndBorder + titleLines * 30 + (descriptionLines ? 8 + descriptionLines * 28 : 0);
+  return Math.max(node.size.height, contentHeight);
 }
 
 function makeSubflows(nodes, chunkSize = 30) {

@@ -35,7 +35,7 @@ html, body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 
-button, input { font: inherit; }
+button, input, select { font: inherit; }
 
 .flowchart-app {
   display: grid;
@@ -79,6 +79,17 @@ button, input { font: inherit; }
 }
 
 .zoom-value { min-width: 46px; text-align: center; font-size: 14px; font-weight: 700; }
+.layout-control, .scale-navigation { font-size: 14px; font-weight: 700; }
+.layout-control { display: inline-flex; align-items: center; gap: 5px; }
+.layout-select, .subflow-select {
+  min-height: 32px;
+  max-width: 190px;
+  border: 1px solid var(--toolbar-border);
+  border-radius: 6px;
+  background: var(--toolbar-bg);
+  color: var(--text-color);
+}
+.scale-summary { white-space: nowrap; }
 
 .workspace-viewport {
   position: relative;
@@ -202,6 +213,7 @@ button, input { font: inherit; }
   .toolbar { max-height: 148px; overflow-y: auto; padding: 6px; gap: 5px; }
   .toolbar-group { gap: 4px; }
   .toolbar button { min-height: 36px; padding: 5px 8px; font-size: 14px; }
+  .layout-select, .subflow-select { min-height: 36px; max-width: 150px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -219,6 +231,7 @@ button, input { font: inherit; }
         <button type="button" data-action="add-node">新增节点</button>
         <button type="button" data-action="delete-node">删除节点</button>
         <button type="button" data-action="add-edge">新增连线</button>
+        <button type="button" data-action="relink-edge">修改连线</button>
         <button type="button" data-action="delete-edge">删除连线</button>
       </div>
       <div class="toolbar-group" aria-label="历史记录">
@@ -233,12 +246,22 @@ button, input { font: inherit; }
         <button type="button" data-action="zoom-in" aria-label="放大">＋</button>
         <button type="button" data-action="zoom-100">100%</button>
         <button type="button" data-action="zoom-fit">适应窗口</button>
+        <label class="layout-control">布局
+          <select class="layout-select" aria-label="流程图布局方向">
+            <option value="LR">横向分组</option>
+            <option value="TB">纵向泳道</option>
+          </select>
+        </label>
       </div>
       <div class="toolbar-group" aria-label="导入导出">
         <button type="button" data-action="import-json">导入 JSON</button>
         <button type="button" data-action="export-json">导出 JSON</button>
         <button type="button" data-action="export-svg">导出 SVG</button>
         <button type="button" data-action="export-png">导出 PNG</button>
+      </div>
+      <div class="toolbar-group scale-navigation" aria-label="大型流程导航" hidden>
+        <span class="scale-summary"></span>
+        <select class="subflow-select" aria-label="选择总览或子流程"></select>
       </div>
     </div>
     <section class="workspace-viewport" tabindex="0" aria-label="流程图工作区，可滚动和平移">
@@ -471,10 +494,58 @@ button, input { font: inherit; }
   var GROUP_TITLE_HEIGHT = 44;
   var GAP_X = 90;
   var GAP_Y = 70;
+  function nodeBoxesOverlap(a, b, gap = 1) {
+    return !(a.position.x + a.size.width + gap <= b.position.x || b.position.x + b.size.width + gap <= a.position.x || a.position.y + a.size.height + gap <= b.position.y || b.position.y + b.size.height + gap <= a.position.y);
+  }
+  function resolveCollisions(input, gap = 40) {
+    const graph = normalizeGraph(input);
+    const nodes = graph.nodes.map((node) => ({ ...node, position: { ...node.position }, size: { ...node.size } }));
+    const ordered = [...nodes].sort((a, b) => a.position.y - b.position.y || a.position.x - b.position.x || a.id.localeCompare(b.id));
+    for (let pass = 0; pass < ordered.length * 2; pass += 1) {
+      let changed = false;
+      for (let i = 0; i < ordered.length; i += 1) {
+        for (let j = i + 1; j < ordered.length; j += 1) {
+          const anchor = ordered[i];
+          const moving = ordered[j];
+          if (!nodeBoxesOverlap(anchor, moving, 0)) continue;
+          const roughlySameRow = Math.abs(anchor.position.y - moving.position.y) < Math.min(anchor.size.height, moving.size.height) / 2;
+          if (roughlySameRow) moving.position.x = anchor.position.x + anchor.size.width + gap;
+          else moving.position.y = anchor.position.y + anchor.size.height + gap;
+          changed = true;
+        }
+      }
+      if (!changed) break;
+      ordered.sort((a, b) => a.position.y - b.position.y || a.position.x - b.position.x || a.id.localeCompare(b.id));
+    }
+    const groups = graph.groups.map((group) => {
+      const children = nodes.filter((node) => node.groupId === group.id);
+      if (!children.length) return group;
+      const left = Math.min(...children.map((node) => node.position.x)) - GROUP_PADDING;
+      const top = Math.min(...children.map((node) => node.position.y)) - GROUP_PADDING - GROUP_TITLE_HEIGHT;
+      const right = Math.max(...children.map((node) => node.position.x + node.size.width)) + GROUP_PADDING;
+      const bottom = Math.max(...children.map((node) => node.position.y + node.size.height)) + GROUP_PADDING;
+      return { ...group, bounds: { x: left, y: top, width: right - left, height: bottom - top } };
+    });
+    const padding = graph.canvas.padding;
+    const width = Math.max(graph.canvas.width, ...nodes.map((node) => node.position.x + node.size.width + padding));
+    const height = Math.max(graph.canvas.height, ...nodes.map((node) => node.position.y + node.size.height + padding));
+    return { ...graph, nodes, groups, canvas: { ...graph.canvas, width, height } };
+  }
+  function visualUnits(text) {
+    return [...text].reduce((total, character) => total + (/^[\x00-\xff]$/.test(character) ? 0.68 : 1), 0);
+  }
+  function estimatedLines(text, capacity) {
+    if (!text) return 0;
+    return text.split("\n").reduce((total, line) => total + Math.max(1, Math.ceil(visualUnits(line) / capacity)), 0);
+  }
   function estimatedHeight(node) {
-    const textLength = node.title.length + node.description.length;
-    const lineCount = Math.max(1, Math.ceil(textLength / 18));
-    return Math.max(node.size.height, 62 + lineCount * 26);
+    const decision = node.type === "decision";
+    const contentWidth = Math.max(80, node.size.width - (decision ? 52 : 40));
+    const titleLines = Math.max(1, estimatedLines(node.title, contentWidth / 27));
+    const descriptionLines = estimatedLines(node.description, contentWidth / 23);
+    const paddingAndBorder = decision ? 72 : 40;
+    const contentHeight = paddingAndBorder + titleLines * 30 + (descriptionLines ? 8 + descriptionLines * 28 : 0);
+    return Math.max(node.size.height, contentHeight);
   }
   function makeSubflows(nodes, chunkSize = 30) {
     const subflows = [];
@@ -565,10 +636,16 @@ button, input { font: inherit; }
       const dy = otherY - centerY;
       port = Math.abs(dx) >= Math.abs(dy) ? dx >= 0 ? "right" : "left" : dy >= 0 ? "bottom" : "top";
     }
-    if (port === "left") return { x: node.position.x, y: centerY };
-    if (port === "right") return { x: node.position.x + node.size.width, y: centerY };
-    if (port === "top") return { x: centerX, y: node.position.y };
-    return { x: centerX, y: node.position.y + node.size.height };
+    if (port === "left") return { x: node.position.x, y: centerY, port };
+    if (port === "right") return { x: node.position.x + node.size.width, y: centerY, port };
+    if (port === "top") return { x: centerX, y: node.position.y, port };
+    return { x: centerX, y: node.position.y + node.size.height, port };
+  }
+  function outsidePort(point, clearance) {
+    if (point.port === "left") return { x: point.x - clearance, y: point.y };
+    if (point.port === "right") return { x: point.x + clearance, y: point.y };
+    if (point.port === "top") return { x: point.x, y: point.y - clearance };
+    return { x: point.x, y: point.y + clearance };
   }
   function segmentIntersectsBox(a, b, node, clearance = 0) {
     const left = node.position.x - clearance;
@@ -590,11 +667,28 @@ button, input { font: inherit; }
     return false;
   }
   function compact(points) {
-    return points.filter((point, index) => {
+    const unique = points.map(({ x, y }) => ({ x, y })).filter((point, index) => {
       if (index === 0) return true;
       const previous = points[index - 1];
       return point.x !== previous.x || point.y !== previous.y;
     });
+    return unique.filter((point, index) => {
+      if (index === 0 || index === unique.length - 1) return true;
+      const before = unique[index - 1];
+      const after = unique[index + 1];
+      return !(before.x === point.x && point.x === after.x || before.y === point.y && point.y === after.y);
+    });
+  }
+  function chooseVerticalChannel(origin, corridorY, obstacles, globalLeft, globalRight, clearance) {
+    const candidates = /* @__PURE__ */ new Set([origin.x, globalLeft, globalRight]);
+    for (const node of obstacles) {
+      candidates.add(node.position.x - clearance);
+      candidates.add(node.position.x + node.size.width + clearance);
+    }
+    return [...candidates].sort((first, second) => Math.abs(first - origin.x) - Math.abs(second - origin.x)).find((x) => {
+      const points = compact([origin, { x, y: origin.y }, { x, y: corridorY }]);
+      return obstacles.every((node) => !pathIntersectsNode(points, node));
+    }) ?? (Math.abs(origin.x - globalLeft) <= Math.abs(globalRight - origin.x) ? globalLeft : globalRight);
   }
   function routeEdge(edge, nodes, clearance = DEFAULT_CLEARANCE) {
     const source = nodes.find((node) => node.id === edge.from);
@@ -607,17 +701,42 @@ button, input { font: inherit; }
     const direct = start.y === end.y ? [start, end] : [start, { x: (start.x + end.x) / 2, y: start.y }, { x: (start.x + end.x) / 2, y: end.y }, end];
     const blocked = unrelated.some((node) => pathIntersectsNode(direct, node, clearance));
     if (!blocked) return { ...edge, points: compact(direct) };
-    const top = Math.min(start.y, end.y, ...unrelated.map((node) => node.position.y)) - clearance;
-    const startOffset = start.x <= end.x ? start.x + clearance : start.x - clearance;
-    const endOffset = start.x <= end.x ? end.x - clearance : end.x + clearance;
+    const startOutside = outsidePort(start, clearance);
+    const endOutside = outsidePort(end, clearance);
+    const useBottomCorridor = start.port === "bottom" && end.port === "bottom";
+    const globalLeft = Math.min(source.position.x, target.position.x, ...unrelated.map((node) => node.position.x)) - clearance;
+    const globalRight = Math.max(
+      source.position.x + source.size.width,
+      target.position.x + target.size.width,
+      ...unrelated.map((node) => node.position.x + node.size.width)
+    ) + clearance;
+    const corridorY = useBottomCorridor ? Math.max(startOutside.y, endOutside.y, ...unrelated.map((node) => node.position.y + node.size.height)) + clearance : Math.min(startOutside.y, endOutside.y, ...unrelated.map((node) => node.position.y)) - clearance;
+    const startSide = chooseVerticalChannel(
+      startOutside,
+      corridorY,
+      nodes.filter((node) => node.id !== source.id),
+      globalLeft,
+      globalRight,
+      clearance
+    );
+    const endSide = chooseVerticalChannel(
+      endOutside,
+      corridorY,
+      nodes.filter((node) => node.id !== target.id),
+      globalLeft,
+      globalRight,
+      clearance
+    );
     return {
       ...edge,
       points: compact([
         start,
-        { x: startOffset, y: start.y },
-        { x: startOffset, y: top },
-        { x: endOffset, y: top },
-        { x: endOffset, y: end.y },
+        startOutside,
+        { x: startSide, y: startOutside.y },
+        { x: startSide, y: corridorY },
+        { x: endSide, y: corridorY },
+        { x: endSide, y: endOutside.y },
+        endOutside,
         end
       ])
     };
@@ -722,28 +841,23 @@ button, input { font: inherit; }
   async function graphToPngBlob(graph, { pixelRatio = 2, padding = 40 } = {}) {
     const svg = graphToSvg(graph, { scale: 1, padding });
     const { width, height } = svgDimensions(svg);
-    const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    try {
-      const image = new Image();
-      await new Promise((resolve, reject) => {
-        image.onload = resolve;
-        image.onerror = () => reject(new Error("SVG image could not be rendered for PNG export"));
-        image.src = url;
-      });
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.ceil(width * pixelRatio);
-      canvas.height = Math.ceil(height * pixelRatio);
-      const context = canvas.getContext("2d");
-      if (!context) throw new Error("Canvas 2D context is unavailable");
-      context.scale(pixelRatio, pixelRatio);
-      context.drawImage(image, 0, 0, width, height);
-      return await new Promise((resolve, reject) => {
-        canvas.toBlob((png) => png ? resolve(png) : reject(new Error("PNG encoding failed")), "image/png");
-      });
-    } finally {
-      URL.revokeObjectURL(url);
-    }
+    const imageUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    const image = new Image();
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error("SVG image could not be rendered for PNG export"));
+      image.src = imageUrl;
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(width * pixelRatio);
+    canvas.height = Math.ceil(height * pixelRatio);
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas 2D context is unavailable");
+    context.scale(pixelRatio, pixelRatio);
+    context.drawImage(image, 0, 0, width, height);
+    return await new Promise((resolve, reject) => {
+      canvas.toBlob((png) => png ? resolve(png) : reject(new Error("PNG encoding failed")), "image/png");
+    });
   }
 
   // src/core/editor-runtime.js
@@ -803,6 +917,10 @@ button, input { font: inherit; }
     const toast = document.querySelector(".status-toast");
     const fileInput = document.querySelector(".json-file-input");
     const zoomOutput = document.querySelector(".zoom-value");
+    const layoutSelect = document.querySelector(".layout-select");
+    const scaleNavigation = document.querySelector(".scale-navigation");
+    const scaleSummary = document.querySelector(".scale-summary");
+    const subflowSelect = document.querySelector(".subflow-select");
     const defaults = readInitialGraph();
     let graph;
     let selectedNodeId = null;
@@ -948,6 +1066,18 @@ button, input { font: inherit; }
       document.querySelector('[data-action="undo"]').disabled = !manager.canUndo();
       document.querySelector('[data-action="redo"]').disabled = !manager.canRedo();
     }
+    function updateScaleNavigation() {
+      layoutSelect.value = graph.direction === "TB" || graph.direction === "BT" ? "TB" : "LR";
+      const subflows = graph.metadata.subflows || [];
+      scaleNavigation.hidden = !graph.metadata.overview;
+      if (!graph.metadata.overview) return;
+      scaleSummary.textContent = subflows.length ? `${graph.nodes.length} \u4E2A\u8282\u70B9\uFF1A\u603B\u89C8 + ${subflows.length} \u4E2A\u5B50\u6D41\u7A0B` : `${graph.nodes.length} \u4E2A\u8282\u70B9\uFF1A\u603B\u89C8\u6A21\u5F0F`;
+      subflowSelect.hidden = !subflows.length;
+      const previous = subflowSelect.value || "overview";
+      subflowSelect.replaceChildren(new Option("\u603B\u89C8", "overview"));
+      for (const subflow of subflows) subflowSelect.add(new Option(`${subflow.title}\uFF08${subflow.nodeIds.length}\uFF09`, subflow.id));
+      subflowSelect.value = [...subflowSelect.options].some((option) => option.value === previous) ? previous : "overview";
+    }
     function render({ preserveScroll = true } = {}) {
       const previous = { left: viewport.scrollLeft, top: viewport.scrollTop };
       updateStage();
@@ -955,6 +1085,7 @@ button, input { font: inherit; }
       renderNodes();
       renderEdges();
       updateHistoryButtons();
+      updateScaleNavigation();
       if (preserveScroll) {
         viewport.scrollLeft = previous.left;
         viewport.scrollTop = previous.top;
@@ -987,11 +1118,15 @@ button, input { font: inherit; }
       setZoom(Math.min(1, Math.max(graph.canvas.minScale, Math.min(availableWidth / graph.canvas.width, availableHeight / graph.canvas.height))));
       focusStart();
     }
+    function focusNode(id) {
+      const node = graph.nodes.find((candidate) => candidate.id === id);
+      if (!node) return;
+      viewport.scrollLeft = Math.max(0, node.position.x * zoom - 20);
+      viewport.scrollTop = Math.max(0, node.position.y * zoom - 20);
+    }
     function focusStart() {
       const start = graph.nodes.find((node) => node.type === "start") || graph.nodes[0];
-      if (!start) return;
-      viewport.scrollLeft = Math.max(0, start.position.x * zoom - 20);
-      viewport.scrollTop = Math.max(0, start.position.y * zoom - 20);
+      if (start) focusNode(start.id);
     }
     function addNode(partial = {}) {
       const id = sanitizeText(partial.id || nextId("node", graph.nodes));
@@ -1057,8 +1192,11 @@ button, input { font: inherit; }
       return relinkEdge(id, { label: sanitizeText(label) });
     }
     function importGraph(input) {
-      const imported = typeof input === "string" ? importJsonString(input) : normalizeGraph(input);
+      let imported = typeof input === "string" ? importJsonString(input) : normalizeGraph(input);
       imported.chartId = graph.chartId;
+      if (imported.nodes.length > 1 && imported.nodes.every((node) => node.position.x === 0 && node.position.y === 0)) {
+        imported = layoutGraph(imported);
+      }
       selectedNodeId = null;
       selectedEdgeId = null;
       return commit(imported, "import", "\u5DF2\u5BFC\u5165\u6D41\u7A0B\u56FE");
@@ -1089,6 +1227,17 @@ button, input { font: inherit; }
       selectedEdgeId = null;
       render();
     });
+    nodeLayer.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      if (event.target.matches('[contenteditable="true"], button')) return;
+      const node = nodeFromTarget(event.target);
+      if (!node) return;
+      event.preventDefault();
+      selectedNodeId = node.id;
+      selectedEdgeId = null;
+      render();
+      document.getElementById(node.id)?.focus();
+    });
     nodeLayer.addEventListener("input", (event) => {
       const node = nodeFromTarget(event.target);
       if (!node) return;
@@ -1104,7 +1253,7 @@ button, input { font: inherit; }
       node.title = sanitizeText(nodeElement.querySelector(".node-title").textContent);
       node.description = sanitizeText(nodeElement.querySelector(".node-description").textContent);
       node.size.height = Math.max(node.size.height, Math.ceil(nodeElement.offsetHeight));
-      commit(next, "text-edit");
+      commit(resolveCollisions(next), "text-edit");
     }, true);
     nodeLayer.addEventListener("paste", (event) => {
       if (!event.target.matches('[contenteditable="true"]')) return;
@@ -1152,11 +1301,11 @@ button, input { font: inherit; }
       if (drag?.pointerId === event.pointerId) {
         drag.element.classList.remove("dragging");
         drag = null;
-        commit(graph, "drag", "\u4F4D\u7F6E\u5DF2\u81EA\u52A8\u4FDD\u5B58");
+        commit(resolveCollisions(graph), "drag", "\u4F4D\u7F6E\u5DF2\u81EA\u52A8\u4FDD\u5B58");
       }
       if (resize?.pointerId === event.pointerId) {
         resize = null;
-        commit(graph, "resize", "\u5C3A\u5BF8\u5DF2\u81EA\u52A8\u4FDD\u5B58");
+        commit(resolveCollisions(graph), "resize", "\u5C3A\u5BF8\u5DF2\u81EA\u52A8\u4FDD\u5B58");
       }
     });
     edgeLayer.addEventListener("click", (event) => {
@@ -1209,6 +1358,20 @@ button, input { font: inherit; }
           addEdge({ from, to, label });
         }
         if (action === "delete-edge") removeEdge();
+        if (action === "relink-edge") {
+          if (!selectedEdgeId) {
+            showStatus("\u8BF7\u5148\u9009\u62E9\u4E00\u6761\u8FDE\u7EBF");
+            return;
+          }
+          const edge = graph.edges.find((item) => item.id === selectedEdgeId);
+          const from = prompt("\u65B0\u7684\u8D77\u70B9\u8282\u70B9 ID", edge.from);
+          if (from == null) return;
+          const to = prompt("\u65B0\u7684\u7EC8\u70B9\u8282\u70B9 ID", edge.to);
+          if (to == null) return;
+          const label = prompt("\u8FDE\u7EBF\u6807\u7B7E", edge.label);
+          if (label == null) return;
+          relinkEdge(edge.id, { from, to, label: sanitizeText(label) });
+        }
         if (action === "undo") {
           graph = manager.undo();
           render();
@@ -1250,6 +1413,20 @@ button, input { font: inherit; }
       } finally {
         fileInput.value = "";
       }
+    });
+    layoutSelect.addEventListener("change", () => {
+      const next = structuredClone(graph);
+      next.direction = layoutSelect.value;
+      commit(layoutGraph(next), "layout-change", "\u5DF2\u91CD\u65B0\u5E03\u5C40");
+      focusStart();
+    });
+    subflowSelect.addEventListener("change", () => {
+      if (subflowSelect.value === "overview") {
+        fitView();
+        return;
+      }
+      const subflow = graph.metadata.subflows.find((item) => item.id === subflowSelect.value);
+      if (subflow?.nodeIds[0]) focusNode(subflow.nodeIds[0]);
     });
     document.addEventListener("keydown", (event) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
@@ -1295,7 +1472,8 @@ button, input { font: inherit; }
       },
       setZoom,
       fitView,
-      focusStart
+      focusStart,
+      focusNode
     });
   }
   try {

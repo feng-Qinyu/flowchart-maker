@@ -9,6 +9,10 @@ const nodes = [
   { id: 'b', type: 'process', position: { x: 620, y: 100 }, size: { width: 200, height: 100 } }
 ];
 
+function node(id, x, y) {
+  return { id, type: 'process', position: { x, y }, size: { width: 220, height: 100 } };
+}
+
 test('uses node-boundary ports and routes around unrelated nodes', () => {
   const edge = {
     id: 'a-b', from: 'a', to: 'b', fromPort: 'right', toPort: 'left',
@@ -39,4 +43,18 @@ test('returns a clear validation error for missing endpoints', () => {
     id: 'bad', from: 'missing', to: 'b', fromPort: 'right', toPort: 'left',
     label: '', kind: 'primary', routing: 'orthogonal'
   }, nodes), /missing source node/);
+});
+
+test('leaves explicit ports outward before using an obstacle-free outer corridor', () => {
+  const grid = [
+    node('a', 0, 0), node('b', 300, 0), node('c', 600, 0),
+    node('d', 0, 220), node('e', 300, 220), node('f', 600, 220)
+  ];
+  const edge = { id: 'wrap', from: 'c', to: 'd', fromPort: 'right', toPort: 'left', label: '', kind: 'primary', routing: 'orthogonal' };
+  const routed = routeEdge(edge, grid);
+  assert.ok(routed.points[1].x > grid[2].position.x + grid[2].size.width);
+  assert.ok(routed.points.at(-2).x < grid[3].position.x);
+  for (const blocker of grid.filter((item) => !['c', 'd'].includes(item.id))) {
+    assert.equal(pathIntersectsNode(routed.points, blocker), false, `route crossed ${blocker.id}`);
+  }
 });

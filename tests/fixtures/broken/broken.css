@@ -1,0 +1,5 @@
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; }
+.workspace-viewport { position: relative; width: 100%; height: 100%; overflow: auto; }
+.node { position: absolute; width: 220px; min-height: 96px; padding: 12px; border: 2px solid #145dbf; background: #fff; color: #111; }
+.node-title, .node-description { overflow-wrap: anywhere; white-space: pre-wrap; font-size: 20px; }

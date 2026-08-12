@@ -29,7 +29,7 @@ html, body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 
-button, input { font: inherit; }
+button, input, select { font: inherit; }
 
 .flowchart-app {
   display: grid;
@@ -73,6 +73,17 @@ button, input { font: inherit; }
 }
 
 .zoom-value { min-width: 46px; text-align: center; font-size: 14px; font-weight: 700; }
+.layout-control, .scale-navigation { font-size: 14px; font-weight: 700; }
+.layout-control { display: inline-flex; align-items: center; gap: 5px; }
+.layout-select, .subflow-select {
+  min-height: 32px;
+  max-width: 190px;
+  border: 1px solid var(--toolbar-border);
+  border-radius: 6px;
+  background: var(--toolbar-bg);
+  color: var(--text-color);
+}
+.scale-summary { white-space: nowrap; }
 
 .workspace-viewport {
   position: relative;
@@ -196,6 +207,7 @@ button, input { font: inherit; }
   .toolbar { max-height: 148px; overflow-y: auto; padding: 6px; gap: 5px; }
   .toolbar-group { gap: 4px; }
   .toolbar button { min-height: 36px; padding: 5px 8px; font-size: 14px; }
+  .layout-select, .subflow-select { min-height: 36px; max-width: 150px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

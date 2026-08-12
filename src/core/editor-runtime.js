@@ -1,6 +1,6 @@
 import { normalizeGraph, sanitizeText } from './graph-model.js';
 import { createStateManager } from './state-manager.js';
-import { layoutGraph } from '../layout/layout-engine.js';
+import { layoutGraph, resolveCollisions } from '../layout/layout-engine.js';
 import { routeEdge } from '../layout/edge-router.js';
 import { exportJsonString, importJsonString } from '../export/export-json.js';
 import { graphToSvg } from '../export/export-svg.js';
@@ -68,6 +68,10 @@ function createEditor() {
   const toast = document.querySelector('.status-toast');
   const fileInput = document.querySelector('.json-file-input');
   const zoomOutput = document.querySelector('.zoom-value');
+  const layoutSelect = document.querySelector('.layout-select');
+  const scaleNavigation = document.querySelector('.scale-navigation');
+  const scaleSummary = document.querySelector('.scale-summary');
+  const subflowSelect = document.querySelector('.subflow-select');
   const defaults = readInitialGraph();
   let graph;
   let selectedNodeId = null;
@@ -225,6 +229,21 @@ function createEditor() {
     document.querySelector('[data-action="redo"]').disabled = !manager.canRedo();
   }
 
+  function updateScaleNavigation() {
+    layoutSelect.value = graph.direction === 'TB' || graph.direction === 'BT' ? 'TB' : 'LR';
+    const subflows = graph.metadata.subflows || [];
+    scaleNavigation.hidden = !graph.metadata.overview;
+    if (!graph.metadata.overview) return;
+    scaleSummary.textContent = subflows.length
+      ? `${graph.nodes.length} 个节点：总览 + ${subflows.length} 个子流程`
+      : `${graph.nodes.length} 个节点：总览模式`;
+    subflowSelect.hidden = !subflows.length;
+    const previous = subflowSelect.value || 'overview';
+    subflowSelect.replaceChildren(new Option('总览', 'overview'));
+    for (const subflow of subflows) subflowSelect.add(new Option(`${subflow.title}（${subflow.nodeIds.length}）`, subflow.id));
+    subflowSelect.value = [...subflowSelect.options].some((option) => option.value === previous) ? previous : 'overview';
+  }
+
   function render({ preserveScroll = true } = {}) {
     const previous = { left: viewport.scrollLeft, top: viewport.scrollTop };
     updateStage();
@@ -232,6 +251,7 @@ function createEditor() {
     renderNodes();
     renderEdges();
     updateHistoryButtons();
+    updateScaleNavigation();
     if (preserveScroll) {
       viewport.scrollLeft = previous.left;
       viewport.scrollTop = previous.top;
@@ -269,11 +289,16 @@ function createEditor() {
     focusStart();
   }
 
+  function focusNode(id) {
+    const node = graph.nodes.find((candidate) => candidate.id === id);
+    if (!node) return;
+    viewport.scrollLeft = Math.max(0, node.position.x * zoom - 20);
+    viewport.scrollTop = Math.max(0, node.position.y * zoom - 20);
+  }
+
   function focusStart() {
     const start = graph.nodes.find((node) => node.type === 'start') || graph.nodes[0];
-    if (!start) return;
-    viewport.scrollLeft = Math.max(0, start.position.x * zoom - 20);
-    viewport.scrollTop = Math.max(0, start.position.y * zoom - 20);
+    if (start) focusNode(start.id);
   }
 
   function addNode(partial = {}) {
@@ -346,8 +371,11 @@ function createEditor() {
   }
 
   function importGraph(input) {
-    const imported = typeof input === 'string' ? importJsonString(input) : normalizeGraph(input);
+    let imported = typeof input === 'string' ? importJsonString(input) : normalizeGraph(input);
     imported.chartId = graph.chartId;
+    if (imported.nodes.length > 1 && imported.nodes.every((node) => node.position.x === 0 && node.position.y === 0)) {
+      imported = layoutGraph(imported);
+    }
     selectedNodeId = null;
     selectedEdgeId = null;
     return commit(imported, 'import', '已导入流程图');
@@ -384,6 +412,18 @@ function createEditor() {
     render();
   });
 
+  nodeLayer.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    if (event.target.matches('[contenteditable="true"], button')) return;
+    const node = nodeFromTarget(event.target);
+    if (!node) return;
+    event.preventDefault();
+    selectedNodeId = node.id;
+    selectedEdgeId = null;
+    render();
+    document.getElementById(node.id)?.focus();
+  });
+
   nodeLayer.addEventListener('input', (event) => {
     const node = nodeFromTarget(event.target);
     if (!node) return;
@@ -400,7 +440,7 @@ function createEditor() {
     node.title = sanitizeText(nodeElement.querySelector('.node-title').textContent);
     node.description = sanitizeText(nodeElement.querySelector('.node-description').textContent);
     node.size.height = Math.max(node.size.height, Math.ceil(nodeElement.offsetHeight));
-    commit(next, 'text-edit');
+    commit(resolveCollisions(next), 'text-edit');
   }, true);
 
   nodeLayer.addEventListener('paste', (event) => {
@@ -452,11 +492,11 @@ function createEditor() {
     if (drag?.pointerId === event.pointerId) {
       drag.element.classList.remove('dragging');
       drag = null;
-      commit(graph, 'drag', '位置已自动保存');
+      commit(resolveCollisions(graph), 'drag', '位置已自动保存');
     }
     if (resize?.pointerId === event.pointerId) {
       resize = null;
-      commit(graph, 'resize', '尺寸已自动保存');
+      commit(resolveCollisions(graph), 'resize', '尺寸已自动保存');
     }
   });
 
@@ -516,6 +556,17 @@ function createEditor() {
         addEdge({ from, to, label });
       }
       if (action === 'delete-edge') removeEdge();
+      if (action === 'relink-edge') {
+        if (!selectedEdgeId) { showStatus('请先选择一条连线'); return; }
+        const edge = graph.edges.find((item) => item.id === selectedEdgeId);
+        const from = prompt('新的起点节点 ID', edge.from);
+        if (from == null) return;
+        const to = prompt('新的终点节点 ID', edge.to);
+        if (to == null) return;
+        const label = prompt('连线标签', edge.label);
+        if (label == null) return;
+        relinkEdge(edge.id, { from, to, label: sanitizeText(label) });
+      }
       if (action === 'undo') { graph = manager.undo(); render(); showStatus('已撤销'); }
       if (action === 'redo') { graph = manager.redo(); render(); showStatus('已重做'); }
       if (action === 'save') save();
@@ -548,6 +599,19 @@ function createEditor() {
     }
   });
 
+  layoutSelect.addEventListener('change', () => {
+    const next = structuredClone(graph);
+    next.direction = layoutSelect.value;
+    commit(layoutGraph(next), 'layout-change', '已重新布局');
+    focusStart();
+  });
+
+  subflowSelect.addEventListener('change', () => {
+    if (subflowSelect.value === 'overview') { fitView(); return; }
+    const subflow = graph.metadata.subflows.find((item) => item.id === subflowSelect.value);
+    if (subflow?.nodeIds[0]) focusNode(subflow.nodeIds[0]);
+  });
+
   document.addEventListener('keydown', (event) => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
       event.preventDefault();
@@ -573,7 +637,7 @@ function createEditor() {
     importGraph, exportJson, exportSvg, exportPng, save,
     undo() { graph = manager.undo(); render(); return structuredClone(graph); },
     redo() { graph = manager.redo(); render(); return structuredClone(graph); },
-    setZoom, fitView, focusStart
+    setZoom, fitView, focusStart, focusNode
   });
 }
 

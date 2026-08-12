@@ -1,6 +1,7 @@
 import { build } from 'esbuild';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { graphToSvg } from '../src/export/export-svg.js';
 
 export const THEME_NAMES = ['sketch', 'mono', 'glass', 'formal', 'blueprint', 'neon', 'editorial', 'pastel', 'brutal', 'dark'];
 
@@ -22,11 +23,11 @@ const [shell, baseCss, defaultGraph, bundleResult] = await Promise.all([
 
 const runtime = bundleResult.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 
-async function buildTheme(theme) {
+async function buildTheme(theme, sourceGraph = defaultGraph, chartId = null) {
   const themeCss = await readFile(resolve(`src/themes/${theme}.css`), 'utf8');
-  const graph = structuredClone(defaultGraph);
+  const graph = structuredClone(sourceGraph);
   graph.theme = theme;
-  graph.chartId = `${theme}-flowchart-template`;
+  graph.chartId = chartId || `${theme}-flowchart-template`;
   const graphJson = JSON.stringify(graph).replace(/</g, '\\u003c');
   const editorCss = baseCss.replace('__THEME_CSS__', themeCss);
   return shell
@@ -42,4 +43,15 @@ for (const theme of THEME_NAMES) {
   if (theme === 'sketch') await writeFile(resolve('assets/editable-flowchart-template.html'), html);
 }
 
-process.stdout.write(`Built ${THEME_NAMES.length} themes and the sketch compatibility template.\n`);
+for (const size of ['small', 'medium', 'large', 'very-large']) {
+  const graph = JSON.parse(await readFile(resolve(`tests/fixtures/graphs/${size}.json`), 'utf8'));
+  const directory = resolve(`examples/${size}`);
+  await mkdir(directory, { recursive: true });
+  await Promise.all([
+    writeFile(resolve(directory, 'flowchart.html'), await buildTheme('formal', graph, `${size}-example`)),
+    writeFile(resolve(directory, 'flowchart.json'), `${JSON.stringify(graph, null, 2)}\n`),
+    writeFile(resolve(directory, 'flowchart.svg'), graphToSvg(graph))
+  ]);
+}
+
+process.stdout.write(`Built ${THEME_NAMES.length} themes, compatibility template, and 4 scale examples.\n`);

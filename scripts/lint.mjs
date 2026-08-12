@@ -24,4 +24,12 @@ for (const name of readdirSync(resolve('assets')).filter((item) => item.endsWith
 }
 if (forbidden.length) throw new Error(`Generated templates depend on external resources: ${forbidden.join(', ')}`);
 
+const readme = readFileSync(resolve('README.md'), 'utf8');
+const skill = readFileSync(resolve('SKILL.md'), 'utf8');
+for (const command of ['npm run lint', 'npm run test:unit', 'npm run test:e2e', 'npm run test:visual', 'npm run test:all']) {
+  if (!readme.includes(command)) throw new Error(`README is missing required test command: ${command}`);
+}
+if (!skill.includes('scripts/check_flowchart_layout.mjs')) throw new Error('SKILL must require the browser layout checker');
+if (!skill.includes('over 60 nodes') && !skill.includes('Over 60 nodes')) throw new Error('SKILL must document the over-60-node split policy');
+
 process.stdout.write(`Syntax checked ${files.length} source/test files; generated templates are offline-safe.\n`);
