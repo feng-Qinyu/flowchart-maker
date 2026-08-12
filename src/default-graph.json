@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "chartId": "flowchart-template",
+  "title": "",
+  "theme": "sketch",
+  "direction": "LR",
+  "canvas": { "width": 960, "height": 640, "padding": 48, "minScale": 0.7 },
+  "nodes": [
+    {
+      "id": "input", "type": "start", "title": "用户输入", "description": "任务与目标",
+      "position": { "x": 0, "y": 0 }, "size": { "width": 230, "height": 104 }, "groupId": null, "style": {}
+    },
+    {
+      "id": "context", "type": "process", "title": "Context", "description": "历史、计划、约束",
+      "position": { "x": 0, "y": 0 }, "size": { "width": 250, "height": 104 }, "groupId": null, "style": {}
+    },
+    {
+      "id": "decision", "type": "decision", "title": "决策", "description": "下一步？",
+      "position": { "x": 0, "y": 0 }, "size": { "width": 180, "height": 180 }, "groupId": null, "style": {}
+    },
+    {
+      "id": "runtime", "type": "process", "title": "Runtime", "description": "执行动作",
+      "position": { "x": 0, "y": 0 }, "size": { "width": 230, "height": 104 }, "groupId": null, "style": {}
+    },
+    {
+      "id": "tool", "type": "data", "title": "工具", "description": "文件 / API",
+      "position": { "x": 0, "y": 0 }, "size": { "width": 230, "height": 104 }, "groupId": null, "style": {}
+    },
+    {
+      "id": "observation", "type": "end", "title": "Observation", "description": "结果回填",
+      "position": { "x": 0, "y": 0 }, "size": { "width": 260, "height": 104 }, "groupId": null, "style": {}
+    }
+  ],
+  "edges": [
+    { "id": "input-context", "from": "input", "to": "context", "fromPort": "right", "toPort": "left", "label": "", "kind": "primary", "routing": "orthogonal" },
+    { "id": "context-decision", "from": "context", "to": "decision", "fromPort": "right", "toPort": "left", "label": "", "kind": "primary", "routing": "orthogonal" },
+    { "id": "decision-runtime", "from": "decision", "to": "runtime", "fromPort": "right", "toPort": "left", "label": "是", "kind": "primary", "routing": "orthogonal" },
+    { "id": "runtime-tool", "from": "runtime", "to": "tool", "fromPort": "bottom", "toPort": "top", "label": "", "kind": "primary", "routing": "orthogonal" },
+    { "id": "tool-observation", "from": "tool", "to": "observation", "fromPort": "left", "toPort": "right", "label": "", "kind": "primary", "routing": "orthogonal" },
+    { "id": "observation-input", "from": "observation", "to": "input", "fromPort": "bottom", "toPort": "bottom", "label": "反馈", "kind": "feedback", "routing": "orthogonal" }
+  ],
+  "groups": [],
+  "metadata": { "createdBy": "flowchart-maker", "overview": false, "subflows": [] }
+}

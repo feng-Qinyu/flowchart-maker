@@ -1,0 +1,2 @@
+:root { --page-bg:#ffef3d; --canvas-bg:#ffef3d; --node-bg:#fff; --text-color:#0b0b0b; --muted-color:#101010; --border-color:#0b0b0b; --edge-color:#0b0b0b; --feedback-color:#a8001c; --group-bg:#ffe31a; --focus-color:#8a0017; --toolbar-border:#0b0b0b; --node-radius:0; --node-shadow:9px 9px 0 #0b0b0b; }
+.node { border-width:4px; }

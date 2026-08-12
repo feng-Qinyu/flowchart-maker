@@ -1,0 +1,2 @@
+:root { --page-bg:#fffdf8; --canvas-bg:#fffdf8; --node-bg:#fff; --text-color:#151515; --muted-color:#374151; --border-color:#1687d9; --edge-color:#334155; --feedback-color:#18796b; --group-bg:#eaf5ff; --focus-color:#005fcc; --node-radius:8px; --node-shadow:4px 5px 0 rgba(21,21,21,.12); }
+.node { transform: rotate(-.15deg); }
