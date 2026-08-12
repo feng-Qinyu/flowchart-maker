@@ -1,0 +1,1076 @@
+{
+  "schemaVersion": 1,
+  "chartId": "large-acceptance",
+  "title": "large 验收流程",
+  "theme": "formal",
+  "direction": "LR",
+  "canvas": {
+    "width": 960,
+    "height": 640,
+    "padding": 48,
+    "minScale": 0.7
+  },
+  "nodes": [
+    {
+      "id": "n1",
+      "type": "start",
+      "title": "Start 开始",
+      "description": "处理来自上游的业务数据，完成检查、记录和结果反馈。",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-request",
+      "style": {}
+    },
+    {
+      "id": "n2",
+      "type": "process",
+      "title": "业务节点 2",
+      "description": "第 2 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-request",
+      "style": {}
+    },
+    {
+      "id": "n3",
+      "type": "process",
+      "title": "业务节点 3",
+      "description": "第 3 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-request",
+      "style": {}
+    },
+    {
+      "id": "n4",
+      "type": "process",
+      "title": "业务节点 4",
+      "description": "第 4 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-request",
+      "style": {}
+    },
+    {
+      "id": "n5",
+      "type": "process",
+      "title": "业务节点 5",
+      "description": "第 5 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-request",
+      "style": {}
+    },
+    {
+      "id": "n6",
+      "type": "process",
+      "title": "业务节点 6",
+      "description": "处理来自上游的业务数据，完成检查、记录和结果反馈。",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-request",
+      "style": {}
+    },
+    {
+      "id": "n7",
+      "type": "process",
+      "title": "Review 审核 7",
+      "description": "第 7 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-request",
+      "style": {}
+    },
+    {
+      "id": "n8",
+      "type": "decision",
+      "title": "业务节点 8",
+      "description": "第 8 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 180,
+        "height": 180
+      },
+      "groupId": "lane-request",
+      "style": {}
+    },
+    {
+      "id": "n9",
+      "type": "process",
+      "title": "业务节点 9",
+      "description": "第 9 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-request",
+      "style": {}
+    },
+    {
+      "id": "n10",
+      "type": "process",
+      "title": "业务节点 10",
+      "description": "第 10 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-request",
+      "style": {}
+    },
+    {
+      "id": "n11",
+      "type": "process",
+      "title": "业务节点 11",
+      "description": "处理来自上游的业务数据，完成检查、记录和结果反馈。",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-request",
+      "style": {}
+    },
+    {
+      "id": "n12",
+      "type": "process",
+      "title": "业务节点 12",
+      "description": "第 12 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-request",
+      "style": {}
+    },
+    {
+      "id": "n13",
+      "type": "process",
+      "title": "Review 审核 13",
+      "description": "第 13 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-request",
+      "style": {}
+    },
+    {
+      "id": "n14",
+      "type": "process",
+      "title": "业务节点 14",
+      "description": "第 14 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-request",
+      "style": {}
+    },
+    {
+      "id": "n15",
+      "type": "decision",
+      "title": "业务节点 15",
+      "description": "第 15 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 180,
+        "height": 180
+      },
+      "groupId": "lane-request",
+      "style": {}
+    },
+    {
+      "id": "n16",
+      "type": "process",
+      "title": "业务节点 16",
+      "description": "处理来自上游的业务数据，完成检查、记录和结果反馈。",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-request",
+      "style": {}
+    },
+    {
+      "id": "n17",
+      "type": "process",
+      "title": "业务节点 17",
+      "description": "第 17 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-request",
+      "style": {}
+    },
+    {
+      "id": "n18",
+      "type": "process",
+      "title": "业务节点 18",
+      "description": "第 18 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-request",
+      "style": {}
+    },
+    {
+      "id": "n19",
+      "type": "process",
+      "title": "Review 审核 19",
+      "description": "第 19 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-request",
+      "style": {}
+    },
+    {
+      "id": "n20",
+      "type": "process",
+      "title": "业务节点 20",
+      "description": "第 20 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-request",
+      "style": {}
+    },
+    {
+      "id": "n21",
+      "type": "process",
+      "title": "业务节点 21",
+      "description": "处理来自上游的业务数据，完成检查、记录和结果反馈。",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-delivery",
+      "style": {}
+    },
+    {
+      "id": "n22",
+      "type": "decision",
+      "title": "业务节点 22",
+      "description": "第 22 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 180,
+        "height": 180
+      },
+      "groupId": "lane-delivery",
+      "style": {}
+    },
+    {
+      "id": "n23",
+      "type": "process",
+      "title": "业务节点 23",
+      "description": "第 23 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-delivery",
+      "style": {}
+    },
+    {
+      "id": "n24",
+      "type": "process",
+      "title": "业务节点 24",
+      "description": "第 24 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-delivery",
+      "style": {}
+    },
+    {
+      "id": "n25",
+      "type": "process",
+      "title": "Review 审核 25",
+      "description": "第 25 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-delivery",
+      "style": {}
+    },
+    {
+      "id": "n26",
+      "type": "process",
+      "title": "业务节点 26",
+      "description": "处理来自上游的业务数据，完成检查、记录和结果反馈。",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-delivery",
+      "style": {}
+    },
+    {
+      "id": "n27",
+      "type": "process",
+      "title": "业务节点 27",
+      "description": "第 27 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-delivery",
+      "style": {}
+    },
+    {
+      "id": "n28",
+      "type": "process",
+      "title": "业务节点 28",
+      "description": "第 28 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-delivery",
+      "style": {}
+    },
+    {
+      "id": "n29",
+      "type": "decision",
+      "title": "业务节点 29",
+      "description": "第 29 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 180,
+        "height": 180
+      },
+      "groupId": "lane-delivery",
+      "style": {}
+    },
+    {
+      "id": "n30",
+      "type": "process",
+      "title": "业务节点 30",
+      "description": "第 30 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-delivery",
+      "style": {}
+    },
+    {
+      "id": "n31",
+      "type": "process",
+      "title": "Review 审核 31",
+      "description": "处理来自上游的业务数据，完成检查、记录和结果反馈。",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-delivery",
+      "style": {}
+    },
+    {
+      "id": "n32",
+      "type": "process",
+      "title": "业务节点 32",
+      "description": "第 32 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-delivery",
+      "style": {}
+    },
+    {
+      "id": "n33",
+      "type": "process",
+      "title": "业务节点 33",
+      "description": "第 33 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-delivery",
+      "style": {}
+    },
+    {
+      "id": "n34",
+      "type": "process",
+      "title": "业务节点 34",
+      "description": "第 34 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-delivery",
+      "style": {}
+    },
+    {
+      "id": "n35",
+      "type": "process",
+      "title": "业务节点 35",
+      "description": "第 35 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-delivery",
+      "style": {}
+    },
+    {
+      "id": "n36",
+      "type": "decision",
+      "title": "业务节点 36",
+      "description": "处理来自上游的业务数据，完成检查、记录和结果反馈。",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 180,
+        "height": 180
+      },
+      "groupId": "lane-delivery",
+      "style": {}
+    },
+    {
+      "id": "n37",
+      "type": "process",
+      "title": "Review 审核 37",
+      "description": "第 37 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-delivery",
+      "style": {}
+    },
+    {
+      "id": "n38",
+      "type": "process",
+      "title": "业务节点 38",
+      "description": "第 38 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-delivery",
+      "style": {}
+    },
+    {
+      "id": "n39",
+      "type": "end",
+      "title": "业务节点 39",
+      "description": "第 39 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-delivery",
+      "style": {}
+    },
+    {
+      "id": "n40",
+      "type": "end",
+      "title": "业务节点 40",
+      "description": "第 40 步说明",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "size": {
+        "width": 220,
+        "height": 96
+      },
+      "groupId": "lane-delivery",
+      "style": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "n1",
+      "to": "n2",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e2",
+      "from": "n2",
+      "to": "n3",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e3",
+      "from": "n3",
+      "to": "n4",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "检查完成并满足全部业务条件后继续",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e4",
+      "from": "n4",
+      "to": "n5",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e5",
+      "from": "n5",
+      "to": "n6",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e6",
+      "from": "n6",
+      "to": "n7",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e7",
+      "from": "n7",
+      "to": "n8",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "是 / Yes",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e8",
+      "from": "n8",
+      "to": "n9",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e9",
+      "from": "n9",
+      "to": "n10",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e10",
+      "from": "n10",
+      "to": "n11",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e11",
+      "from": "n11",
+      "to": "n12",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e12",
+      "from": "n12",
+      "to": "n13",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e13",
+      "from": "n13",
+      "to": "n14",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e14",
+      "from": "n14",
+      "to": "n15",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "是 / Yes",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e15",
+      "from": "n15",
+      "to": "n16",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e16",
+      "from": "n16",
+      "to": "n17",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e17",
+      "from": "n17",
+      "to": "n18",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e18",
+      "from": "n18",
+      "to": "n19",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e19",
+      "from": "n19",
+      "to": "n20",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e20",
+      "from": "n20",
+      "to": "n21",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e21",
+      "from": "n21",
+      "to": "n22",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "是 / Yes",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e22",
+      "from": "n22",
+      "to": "n23",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e23",
+      "from": "n23",
+      "to": "n24",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e24",
+      "from": "n24",
+      "to": "n25",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e25",
+      "from": "n25",
+      "to": "n26",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e26",
+      "from": "n26",
+      "to": "n27",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e27",
+      "from": "n27",
+      "to": "n28",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e28",
+      "from": "n28",
+      "to": "n29",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "是 / Yes",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e29",
+      "from": "n29",
+      "to": "n30",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e30",
+      "from": "n30",
+      "to": "n31",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e31",
+      "from": "n31",
+      "to": "n32",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e32",
+      "from": "n32",
+      "to": "n33",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e33",
+      "from": "n33",
+      "to": "n34",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e34",
+      "from": "n34",
+      "to": "n35",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e35",
+      "from": "n35",
+      "to": "n36",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "是 / Yes",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e36",
+      "from": "n36",
+      "to": "n37",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e37",
+      "from": "n37",
+      "to": "n38",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e38",
+      "from": "n38",
+      "to": "n39",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "e39",
+      "from": "n39",
+      "to": "n40",
+      "fromPort": "right",
+      "toPort": "left",
+      "label": "",
+      "kind": "primary",
+      "routing": "orthogonal"
+    },
+    {
+      "id": "feedback-loop",
+      "from": "n40",
+      "to": "n3",
+      "fromPort": "bottom",
+      "toPort": "bottom",
+      "label": "反馈后重新处理",
+      "kind": "feedback",
+      "routing": "orthogonal"
+    }
+  ],
+  "groups": [
+    {
+      "id": "lane-request",
+      "title": "受理泳道",
+      "type": "swimlane",
+      "style": {}
+    },
+    {
+      "id": "lane-delivery",
+      "title": "交付泳道",
+      "type": "swimlane",
+      "style": {}
+    }
+  ],
+  "metadata": {
+    "createdBy": "flowchart-maker acceptance fixtures",
+    "overview": false,
+    "subflows": []
+  }
+}
