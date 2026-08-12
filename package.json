@@ -1,0 +1,19 @@
+{
+  "name": "flowchart-maker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-templates.mjs",
+    "lint": "node scripts/lint.mjs",
+    "test:unit": "node --test tests/unit/*.test.mjs",
+    "test:e2e": "playwright test tests/e2e --project=chromium --project=webkit",
+    "test:visual": "playwright test tests/visual --project=chromium",
+    "test:all": "npm run lint && npm run test:unit && npm run test:e2e && npm run test:visual",
+    "test:red": "playwright test tests/e2e/legacy-regressions.spec.mjs --project=chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.54.2",
+    "pngjs": "7.0.0"
+  }
+}
